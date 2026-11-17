@@ -6,23 +6,36 @@ import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowManager;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.ProgressBar;
+import android.widget.PopupMenu;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.os.SystemClock;
+import android.view.inputmethod.EditorInfo;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -30,19 +43,30 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.ref.WeakReference;
+import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Built-in file manager dialog, the Android counterpart of the tinyfd dialogs
@@ -51,8 +75,10 @@ import java.util.concurrent.CountDownLatch;
  * can be selected and save requests get a name field.
  */
 public final class BuiltinFileDialog {
-    private static final String UP_BUTTON_TEXT = "..";
     private static final String TAG = "BuiltinFileDialog";
+    private static final int DIALOG_IMPORT_FILES = 4;
+    private static final ExecutorService FILE_OPERATIONS = Executors.newSingleThreadExecutor();
+    private static final ExecutorService DIRECTORY_LISTING = Executors.newFixedThreadPool(2);
 
     /** Request code for shared storage access, only triggered when the user picks a shared external root. */
     private static final int REQ_SHARED_STORAGE = 0xC0DE;
@@ -74,6 +100,7 @@ public final class BuiltinFileDialog {
 
     private static boolean isSharedExternal(Activity host, File directory) {
         String abs = directory.getAbsolutePath();
+        // Allow app's own external files directory without shared storage permission check
         File[] appDirectories = host.getExternalFilesDirs(null);
         if (appDirectories != null) {
             for (File appDirectory : appDirectories) {
@@ -83,8 +110,13 @@ public final class BuiltinFileDialog {
                 }
             }
         }
+        // Only consider truly shared storage roots (like /storage/emulated/0/), not app private dirs
         for (File root : sharedStorageRoots(host)) {
             String rootPath = root.getAbsolutePath();
+            // Skip app-private directories that happen to be under shared storage
+            if (abs.startsWith(rootPath + File.separator) && abs.contains("/Android/data/")) {
+                continue;
+            }
             if (abs.equals(rootPath) || abs.startsWith(rootPath + File.separator)) return true;
         }
         return false;
@@ -133,8 +165,15 @@ public final class BuiltinFileDialog {
     public static void show(@NonNull Activity host, int type, @Nullable String title,
                             @Nullable String defaultPath, @Nullable String[] filterPatterns,
                             boolean allowMultiple, @NonNull ResultCallback callback) {
+        show(host, type, title, defaultPath, filterPatterns, null, allowMultiple, callback);
+    }
+
+    public static void show(@NonNull Activity host, int type, @Nullable String title,
+                            @Nullable String defaultPath, @Nullable String[] filterPatterns,
+                            @Nullable String filterDescription, boolean allowMultiple,
+                            @NonNull ResultCallback callback) {
         if (type == FileDialogBridge.DIALOG_SAVE_FILE) allowMultiple = false;
-        List<String> extensions = parseFilterPatterns(filterPatterns);
+        List<String> patterns = parseFilterPatterns(filterPatterns);
         Dialog dialog = new Dialog(host);
         final boolean[] delivered = {false};
         dialog.setOnDismissListener(d -> {
@@ -145,8 +184,8 @@ public final class BuiltinFileDialog {
                 callback.onResult(null);
             }
         });
-        View content = buildContent(dialog, host, type, title, defaultPath, extensions,
-                allowMultiple, paths -> {
+        View content = buildContent(dialog, host, type, title, defaultPath, patterns,
+                filterDescription, allowMultiple, paths -> {
                     delivered[0] = true;
                     clearCurrent(dialog);
                     dialog.dismiss();
@@ -156,12 +195,21 @@ public final class BuiltinFileDialog {
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawableResource(R.drawable.bg_dialog_rounded);
-            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
-                    Math.round(host.getResources().getDisplayMetrics().heightPixels * 0.8f));
         }
         sCurrentDialog = new WeakReference<>(dialog);
         sCurrentCallback = new WeakReference<>(callback);
         dialog.show();
+        if (window != null) {
+            boolean landscape = host.getResources().getConfiguration().orientation
+                    == Configuration.ORIENTATION_LANDSCAPE;
+            int width = Math.min(dp(host, landscape ? 1200 : 960),
+                    host.getResources().getDisplayMetrics().widthPixels - dp(host, 16));
+            int screenHeight = host.getResources().getDisplayMetrics().heightPixels;
+            int height = landscape ? screenHeight - dp(host, 16)
+                    : Math.min(dp(host, 900), Math.round(screenHeight * 0.9f));
+            window.setLayout(width, height);
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
     }
 
     /**
@@ -176,19 +224,11 @@ public final class BuiltinFileDialog {
         input.setTextSize(14f);
         input.setText(defaultHex != null ? defaultHex : "");
         input.setSelection(input.getText().length());
-        new MaterialAlertDialogBuilder(host)
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(host)
                 .setTitle(title != null && !title.isEmpty() ? title : "Color picker")
                 .setMessage("Enter a color as #RRGGBB")
                 .setView(input)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    String hex = input.getText().toString().trim();
-                    if (!isValidHex(hex)) {
-                        Toast.makeText(host, "Invalid color", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    outResult[0] = normalizeHex(hex);
-                    latch.countDown();
-                })
+                .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, (d, w) -> {
                     outResult[0] = null;
                     latch.countDown();
@@ -196,8 +236,23 @@ public final class BuiltinFileDialog {
                 .setOnCancelListener(d -> {
                     outResult[0] = null;
                     latch.countDown();
-                })
-                .show();
+                });
+        Dialog dialog = builder.create();
+        dialog.setOnShowListener(d -> {
+            android.widget.Button positive = ((android.app.AlertDialog) dialog)
+                    .getButton(android.app.AlertDialog.BUTTON_POSITIVE);
+            positive.setOnClickListener(v -> {
+                String hex = input.getText().toString().trim();
+                if (!isValidHex(hex)) {
+                    Toast.makeText(host, "Invalid color", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                outResult[0] = normalizeHex(hex);
+                latch.countDown();
+                dialog.dismiss();
+            });
+        });
+        dialog.show();
     }
 
     private static boolean isValidHex(String hex) {
@@ -223,20 +278,25 @@ public final class BuiltinFileDialog {
      * result. Used to release game threads waiting on a dead activity.
      */
     public static void cancelCurrent() {
-        Dialog dialog;
-        ResultCallback callback;
         clearPendingSharedStorage();
-        synchronized (BuiltinFileDialog.class) {
-            dialog = sCurrentDialog != null ? sCurrentDialog.get() : null;
-            callback = sCurrentCallback != null ? sCurrentCallback.get() : null;
-            sCurrentDialog = null;
-            sCurrentCallback = null;
+        while (true) {
+            Dialog dialog;
+            ResultCallback callback;
+            synchronized (BuiltinFileDialog.class) {
+                dialog = sCurrentDialog != null ? sCurrentDialog.get() : null;
+                callback = sCurrentCallback != null ? sCurrentCallback.get() : null;
+                sCurrentDialog = null;
+                sCurrentCallback = null;
+            }
+            if (dialog != null) {
+                dialog.setOnDismissListener(null);
+                dialog.dismiss();
+            }
+            if (callback != null) callback.onResult(null);
+            synchronized (BuiltinFileDialog.class) {
+                if (sCurrentDialog == null) return;
+            }
         }
-        if (dialog != null) {
-            dialog.setOnDismissListener(null);
-            dialog.dismiss();
-        }
-        if (callback != null) callback.onResult(null);
     }
 
     /**
@@ -257,9 +317,12 @@ public final class BuiltinFileDialog {
         Activity host = pendingSharedHost;
         State state = pendingSharedState;
         File directory = pendingSharedDir;
+        boolean pendingUseFolder = state != null && state.pendingUseFolder;
+        if (state != null) state.pendingUseFolder = false;
         clearPendingSharedStorage();
         if (granted && host != null && state != null && directory != null) {
             navigateTo(host, state, directory);
+            if (pendingUseFolder) confirm(host, state);
         } else if (host != null) {
             Toast.makeText(host, R.string.file_manager_storage_permission, Toast.LENGTH_LONG).show();
         }
@@ -269,9 +332,12 @@ public final class BuiltinFileDialog {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || pendingSharedHost != host) return;
         State state = pendingSharedState;
         File directory = pendingSharedDir;
+        boolean pendingUseFolder = state != null && state.pendingUseFolder;
+        if (state != null) state.pendingUseFolder = false;
         clearPendingSharedStorage();
         if (sharedStoragePermissionGranted(host) && state != null && directory != null) {
             navigateTo(host, state, directory);
+            if (pendingUseFolder) confirm(host, state);
         } else {
             Toast.makeText(host, R.string.file_manager_storage_permission, Toast.LENGTH_LONG).show();
         }
@@ -293,158 +359,313 @@ public final class BuiltinFileDialog {
     }
 
     private static View buildContent(Dialog dialog, Activity host, int type, String title,
-                                     String defaultPath, List<String> extensions,
+                                     String defaultPath, List<String> patterns,
+                                     String filterDescription,
                                      boolean allowMultiple, ResultCallback finish) {
         LinearLayout root = new LinearLayout(host);
-        root.setOrientation(LinearLayout.HORIZONTAL);
-        int padding = host.getResources().getDimensionPixelSize(R.dimen.fragment_padding_medium);
+        root.setFocusableInTouchMode(true);
+        State state = new State();
+        state.landscapeLayout = host.getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        int padding = state.landscapeLayout ? dp(host, 8)
+                : host.getResources().getDimensionPixelSize(R.dimen.fragment_padding_medium);
         root.setPadding(padding, padding, padding, padding);
 
-        State state = new State();
         state.type = type;
-        state.extensions = extensions;
+        state.filterPatterns = patterns;
         state.allowMultiple = allowMultiple;
         state.finish = finish;
+        state.dialog = dialog;
         state.currentDir = initialDirectory(host, defaultPath, type);
+        state.browseRoot = state.currentDir;
 
-        root.addView(buildSidebar(host, state), new LinearLayout.LayoutParams(
-                dp(host, 112), ViewGroup.LayoutParams.MATCH_PARENT));
+        LinearLayout content = (LinearLayout) LayoutInflater.from(host).inflate(
+                R.layout.dialog_builtin_file_manager_content, root, false);
 
-        LinearLayout content = new LinearLayout(host);
-        content.setOrientation(LinearLayout.VERTICAL);
-        root.addView(content, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        state.compactLayout = host.getResources().getConfiguration().screenWidthDp < 600;
+        int contentHorizontalPadding = state.compactLayout ? 8
+                : state.landscapeLayout ? 12 : 16;
+        int contentVerticalPadding = state.compactLayout ? 6
+                : state.landscapeLayout ? 8 : 12;
+        content.setPadding(dp(host, contentHorizontalPadding),
+                dp(host, contentVerticalPadding),
+                dp(host, contentHorizontalPadding),
+                dp(host, contentVerticalPadding));
+        if (state.compactLayout) {
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.addView(buildSidebar(host, state), new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            root.addView(content, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        } else {
+            root.setOrientation(LinearLayout.HORIZONTAL);
+            root.addView(buildSidebar(host, state), new LinearLayout.LayoutParams(
+                    dp(host, state.landscapeLayout ? 128 : 160),
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            root.addView(content, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        }
 
-        TextView titleView = new TextView(host);
+        TextView titleView = content.findViewById(R.id.file_manager_dialog_title);
         titleView.setText(title != null && !title.isEmpty()
-                ? title : defaultDialogTitle(host, type));
-        titleView.setTextSize(17f);
+                ? title : defaultDialogTitle(host, type, allowMultiple));
+        titleView.setTextSize(state.landscapeLayout ? 16f : 18f);
+        titleView.setTextColor(MaterialColors.getColor(titleView, R.attr.colorOnSurface));
         titleView.setTypeface(null, android.graphics.Typeface.BOLD);
-        content.addView(titleView);
+        titleView.setPadding(dp(host, 4), 0, dp(host, 4),
+                dp(host, state.landscapeLayout ? 8 : 12));
 
-        ListView listView = new ListView(host);
-        listView.setDivider(null);
+        TextView hintView = content.findViewById(R.id.file_manager_dialog_hint);
+        if (type == FileDialogBridge.DIALOG_OPEN_FILE
+                || type == DIALOG_IMPORT_FILES
+                || type == FileDialogBridge.DIALOG_OPEN_FOLDER
+                || type == FileDialogBridge.DIALOG_BROWSE) {
+            int hint = type == FileDialogBridge.DIALOG_OPEN_FOLDER
+                    ? R.string.file_manager_folder_hint
+                    : type == FileDialogBridge.DIALOG_BROWSE
+                    ? R.string.file_manager_manage_hint
+                    : type == DIALOG_IMPORT_FILES
+                    ? R.string.file_manager_import_hint
+                    : R.string.file_manager_open_hint;
+            hintView.setText(hint);
+            hintView.setTextColor(MaterialColors.getColor(
+                    hintView, R.attr.colorOnSurfaceVariant));
+            hintView.setVisibility(View.VISIBLE);
+        }
+        if (filterDescription != null && !filterDescription.trim().isEmpty()) {
+            if (hintView.getVisibility() == View.VISIBLE) {
+                hintView.append(" · " + filterDescription.trim());
+            } else {
+                hintView.setText(filterDescription.trim());
+                hintView.setTextColor(MaterialColors.getColor(
+                        hintView, R.attr.colorOnSurfaceVariant));
+                hintView.setVisibility(View.VISIBLE);
+            }
+        }
 
-        TextView emptyView = new TextView(host);
+        ListView listView = content.findViewById(R.id.file_manager_list);
+        View columnsHeader = content.findViewById(R.id.file_manager_columns_header);
+        columnsHeader.setVisibility(state.landscapeLayout ? View.VISIBLE : View.GONE);
+        columnsHeader.setBackgroundColor(MaterialColors.getColor(
+                columnsHeader, R.attr.colorSurfaceContainerLow));
+        listView.setDivider(new android.graphics.drawable.ColorDrawable(
+                MaterialColors.getColor(listView, R.attr.colorOutlineVariant)));
+        listView.setDividerHeight(dp(host, 1));
+        TextView emptyView = content.findViewById(R.id.file_manager_empty);
         emptyView.setText(R.string.file_manager_empty);
-        emptyView.setGravity(Gravity.CENTER);
-        emptyView.setPadding(0, dp(host, 32), 0, 0);
+        emptyView.setTextColor(MaterialColors.getColor(emptyView, R.attr.colorOnSurfaceVariant));
 
         EntryAdapter adapter = new EntryAdapter(host, state);
         state.adapter = adapter;
+        state.emptyView = emptyView;
         listView.setAdapter(adapter);
+        listView.setEmptyView(emptyView);
         listView.setOnItemClickListener((parent, view, position, id) ->
                 adapter.onRowClick(position));
         listView.setOnItemLongClickListener((parent, view, position, id) -> {
             File entry = adapter.getItem(position);
-            showEntryActions(host, state, entry);
+            if (state.type == FileDialogBridge.DIALOG_BROWSE) {
+                showEntryActions(host, state, entry);
+            } else if ((state.type == FileDialogBridge.DIALOG_OPEN_FILE
+                    || state.type == DIALOG_IMPORT_FILES) && !entry.isDirectory()) {
+                adapter.toggleSelection(entry);
+            }
             return true;
         });
 
-        content.addView(buildPathRow(host, state));
-
-        content.addView(listView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        content.addView(emptyView);
-        listView.setEmptyView(emptyView);
+        MaterialButton upButton = content.findViewById(R.id.file_manager_up);
+        upButton.setIconSize(dp(host, 20));
+        state.upButton = upButton;
+        state.pathView = content.findViewById(R.id.file_manager_path);
+        state.sortButton = content.findViewById(R.id.file_manager_sort);
+        state.searchInput = content.findViewById(R.id.file_manager_search);
+        state.pathView.setOnClickListener(v -> promptPath(host, state));
+        state.searchInput.setOnEditorActionListener((view, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                android.view.inputmethod.InputMethodManager inputMethodManager =
+                        (android.view.inputmethod.InputMethodManager)
+                                host.getSystemService(Activity.INPUT_METHOD_SERVICE);
+                if (inputMethodManager != null) {
+                    inputMethodManager.hideSoftInputFromWindow(view.getWindowToken(), 0);
+                }
+                return true;
+            }
+            return false;
+        });
+        state.searchInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                state.searchQuery = s.toString().trim();
+                state.focusedEntry = null;
+                state.lastClickedFile = null;
+                state.selection.clear();
+                adapter.setSearchQuery(state.searchQuery);
+                updateSelectionButton(host, state);
+                updateEmptyMessage(state);
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+        state.sortButton.setText(sortLabel(state.sortMode));
+        state.sortButton.setOnClickListener(v -> showSortMenu(host, state));
+        upButton.setOnClickListener(v -> {
+            File parent = state.currentDir.getParentFile();
+            if (parent != null) navigateTo(host, state, parent);
+        });
 
         content.addView(buildBottomBar(host, state, defaultPath));
 
-        root.post(() -> navigateTo(host, state, state.currentDir));
+        state.searchInput.clearFocus();
+        root.requestFocus();
+        dialog.setOnShowListener(d -> navigateTo(host, state, state.currentDir));
         return root;
     }
 
     private static View buildSidebar(Activity host, State state) {
         LinearLayout sidebar = new LinearLayout(host);
         sidebar.setOrientation(LinearLayout.VERTICAL);
-        sidebar.setPadding(0, 0, dp(host, 8), 0);
+        sidebar.setPadding(dp(host, 8), dp(host, 8),
+                dp(host, state.compactLayout ? 8 : 12), dp(host, 8));
+        sidebar.setBackgroundColor(MaterialColors.getColor(sidebar, R.attr.colorSurfaceContainerLow));
 
         TextView heading = new TextView(host);
         heading.setText(R.string.file_manager_roots);
-        heading.setTextSize(14f);
+        heading.setTextSize(state.landscapeLayout ? 11f : 12f);
+        heading.setTextColor(MaterialColors.getColor(heading, R.attr.colorOnSurfaceVariant));
         heading.setTypeface(null, android.graphics.Typeface.BOLD);
-        heading.setPadding(dp(host, 8), dp(host, 8), dp(host, 4), dp(host, 12));
+        heading.setPadding(dp(host, 8), 0, dp(host, 4), dp(host, 8));
         sidebar.addView(heading);
 
-        TextView action = new TextView(host);
-        action.setText(defaultDialogTitle(host, state.type));
-        action.setTextSize(12f);
-        action.setPadding(dp(host, 8), 0, dp(host, 4), dp(host, 8));
-        sidebar.addView(action);
-
-        for (File location : rootCandidates(host)) {
+        LinearLayout locations = new LinearLayout(host);
+        locations.setOrientation(state.compactLayout
+                ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        state.locations.clear();
+        state.locationButtons.clear();
+        for (File location : Collections.singletonList(state.browseRoot)) {
             MaterialButton button = new MaterialButton(host);
             button.setText(rootName(host, location));
-            button.setTextSize(11f);
+            button.setTextSize(state.landscapeLayout ? 11f : 13f);
             button.setAllCaps(false);
+            button.setMaxLines(1);
+            button.setEllipsize(android.text.TextUtils.TruncateAt.END);
             button.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            button.setIconResource(R.drawable.ic_folder);
+            button.setIconSize(dp(host, state.landscapeLayout ? 16 : 18));
+            button.setIconPadding(dp(host, 6));
+            button.setCornerRadius(dp(host, 12));
             button.setMinWidth(0);
-            button.setPadding(dp(host, 8), 0, dp(host, 4), 0);
+            button.setMinHeight(dp(host, state.landscapeLayout ? 38 : 44));
+            button.setInsetTop(0);
+            button.setInsetBottom(0);
+            button.setPadding(dp(host, state.landscapeLayout ? 6 : 12), 0,
+                    dp(host, state.landscapeLayout ? 4 : 12), 0);
             button.setOnClickListener(v -> navigateTo(host, state, location));
-            sidebar.addView(button, new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
+                    state.compactLayout ? ViewGroup.LayoutParams.WRAP_CONTENT
+                            : ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (state.compactLayout) {
+                buttonParams.setMarginEnd(dp(host, 8));
+            } else {
+                buttonParams.bottomMargin = dp(host, state.landscapeLayout ? 2 : 6);
+            }
+            locations.addView(button, buttonParams);
+            state.locations.add(location);
+            state.locationButtons.add(button);
+        }
+        if (state.compactLayout) {
+            HorizontalScrollView scroll = new HorizontalScrollView(host);
+            scroll.setHorizontalScrollBarEnabled(false);
+            scroll.setClipToPadding(false);
+            scroll.addView(locations, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            sidebar.addView(scroll, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            ScrollView scroll = new ScrollView(host);
+            scroll.setFillViewport(true);
+            scroll.addView(locations, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            sidebar.addView(scroll, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         }
         return sidebar;
     }
 
-    private static LinearLayout buildPathRow(Activity host, State state) {
-        LinearLayout pathRow = new LinearLayout(host);
-        pathRow.setOrientation(LinearLayout.HORIZONTAL);
-        pathRow.setGravity(Gravity.CENTER_VERTICAL);
-
-        TextView upButton = new TextView(host);
-        upButton.setText(UP_BUTTON_TEXT);
-        upButton.setTextSize(16f);
-        upButton.setPadding(dp(host, 10), 0, dp(host, 10), 0);
-        upButton.setOnClickListener(v -> {
-            File parent = state.currentDir.getParentFile();
-            if (parent != null) {
-                navigateTo(host, state, parent);
-            }
-        });
-        pathRow.addView(upButton);
-        state.upButton = upButton;
-
-        TextView pathView = new TextView(host);
-        pathView.setTextSize(13f);
-        pathView.setSingleLine(true);
-        pathView.setEllipsize(android.text.TextUtils.TruncateAt.START);
-        pathView.setPadding(dp(host, 8), dp(host, 4), dp(host, 8), dp(host, 4));
-        pathRow.addView(pathView, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        state.pathView = pathView;
-
-        return pathRow;
-    }
-
     private static View buildBottomBar(Activity host, State state, String defaultPath) {
         LinearLayout bar = new LinearLayout(host);
+        state.bottomBar = bar;
+        state.defaultPath = defaultPath;
+        refreshBottomBar(host, state);
+        if (state.compactLayout && state.type != FileDialogBridge.DIALOG_SAVE_FILE) {
+            HorizontalScrollView scroll = new HorizontalScrollView(host);
+            scroll.setHorizontalScrollBarEnabled(false);
+            scroll.setFillViewport(true);
+            scroll.setClipToPadding(false);
+            scroll.addView(bar, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            return scroll;
+        }
+        return bar;
+    }
+
+    private static void refreshBottomBar(Activity host, State state) {
+        LinearLayout bar = state.bottomBar;
+        bar.removeAllViews();
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(0, dp(host, 8), 0, 0);
+        bar.setPadding(0, dp(host, state.landscapeLayout ? 8 : 12), 0, 0);
 
-        TextView cancelButton = new TextView(host);
+        state.selectionButton = null;
+        state.fileNameInput = null;
+
+        if (state.type == FileDialogBridge.DIALOG_BROWSE && state.manageMode) {
+            TextView selectedCount = new TextView(host);
+            selectedCount.setText(host.getString(R.string.file_manager_items_count,
+                    state.selection.size()));
+            selectedCount.setTextColor(MaterialColors.getColor(
+                    selectedCount, R.attr.colorOnSurfaceVariant));
+            selectedCount.setPadding(dp(host, 8), 0, dp(host, 8), 0);
+            bar.addView(selectedCount);
+            addActionButton(host, state, bar, R.string.file_manager_import_here,
+                    v -> importFiles(host, state), true);
+            if (!state.selection.isEmpty()) {
+                addActionButton(host, state, bar, R.string.global_delete,
+                        v -> confirmDeleteSelected(host, state), true);
+                addActionButton(host, state, bar, R.string.file_manager_move,
+                        v -> chooseMoveDestination(host, state), false);
+                if (state.selection.size() == 1) {
+                    File selected = state.selection.iterator().next();
+                    addActionButton(host, state, bar, R.string.file_manager_rename,
+                            v -> promptRename(host, state, selected), false);
+                }
+            }
+            addActionButton(host, state, bar, R.string.file_manager_done,
+                    v -> {
+                        state.manageMode = false;
+                        state.selection.clear();
+                        refreshCurrentDirectory(host, state);
+                        refreshBottomBar(host, state);
+                    }, false);
+            return;
+        }
+
+        MaterialButton cancelButton = new MaterialButton(host);
         cancelButton.setText(R.string.global_cancel);
-        cancelButton.setTextSize(14f);
-        cancelButton.setPadding(dp(host, 12), dp(host, 8), dp(host, 12), dp(host, 8));
+        cancelButton.setAllCaps(false);
+        styleTextButton(host, state, cancelButton);
+        cancelButton.setTextColor(MaterialColors.getColor(
+                cancelButton, R.attr.colorOnSurfaceVariant));
         cancelButton.setOnClickListener(v -> state.finish.onResult(null));
         bar.addView(cancelButton);
-
-        if (state.type != FileDialogBridge.DIALOG_SAVE_FILE) {
-            TextView newFolderButton = new TextView(host);
-            newFolderButton.setText(R.string.file_manager_new_folder);
-            newFolderButton.setTextSize(14f);
-            newFolderButton.setPadding(dp(host, 12), dp(host, 8), dp(host, 12), dp(host, 8));
-            newFolderButton.setOnClickListener(v -> promptNewFolder(host, state));
-            bar.addView(newFolderButton);
-        }
 
         if (state.type == FileDialogBridge.DIALOG_SAVE_FILE) {
             EditText nameField = new EditText(host);
             nameField.setSingleLine(true);
             nameField.setTextSize(14f);
             nameField.setHint(R.string.file_manager_file_name_hint);
-            nameField.setText(defaultSaveName(host, defaultPath));
+            state.fileNameInput = nameField;
+            if (state.fileName == null) state.fileName = defaultSaveName(host, state.defaultPath);
+            nameField.setText(state.fileName);
             nameField.addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
                 @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
@@ -455,36 +676,134 @@ public final class BuiltinFileDialog {
             state.fileName = String.valueOf(nameField.getText());
             bar.addView(nameField, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        } else {
-            bar.addView(new View(host), new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            addActionButton(host, state, bar, R.string.file_manager_save,
+                    v -> confirm(host, state), true);
+            return;
         }
 
-        if (state.type != FileDialogBridge.DIALOG_BROWSE) {
-            MaterialButton okButton = new MaterialButton(host);
-            okButton.setText(state.type == FileDialogBridge.DIALOG_SAVE_FILE
-                    ? R.string.file_manager_save : R.string.file_manager_select);
-            okButton.setOnClickListener(v -> confirm(host, state));
-            bar.addView(okButton, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (state.type == FileDialogBridge.DIALOG_OPEN_FILE
+                || state.type == DIALOG_IMPORT_FILES) {
+            bar.addView(new View(host), new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            addActionButton(host, state, bar,
+                    state.type == DIALOG_IMPORT_FILES
+                            ? R.string.file_manager_import_selected : R.string.file_manager_open,
+                    v -> confirm(host, state), true);
+            state.selectionButton = (MaterialButton) bar.getChildAt(bar.getChildCount() - 1);
+            updateSelectionButton(host, state);
+            return;
         }
-        return bar;
+
+        if (state.type == FileDialogBridge.DIALOG_OPEN_FOLDER) {
+            bar.addView(new View(host), new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            addActionButton(host, state, bar, R.string.file_manager_use_folder,
+                    v -> confirm(host, state), true);
+            return;
+        }
+
+        if (state.type == FileDialogBridge.DIALOG_BROWSE) {
+            if (state.compactLayout) {
+                addActionButton(host, state, bar, R.string.file_manager_import_here,
+                        v -> importFiles(host, state), true);
+                addActionButton(host, state, bar, R.string.file_manager_new_folder,
+                        v -> promptNewFolder(host, state), false);
+                addActionButton(host, state, bar, R.string.file_manager_manage,
+                        v -> {
+                            state.manageMode = true;
+                            state.selection.clear();
+                            refreshCurrentDirectory(host, state);
+                            refreshBottomBar(host, state);
+                        }, false);
+                return;
+            }
+            addActionButton(host, state, bar, R.string.file_manager_new_folder,
+                    v -> promptNewFolder(host, state), false);
+            addActionButton(host, state, bar, R.string.file_manager_manage,
+                    v -> {
+                        state.manageMode = true;
+                        state.selection.clear();
+                        refreshCurrentDirectory(host, state);
+                        refreshBottomBar(host, state);
+                    }, false);
+            bar.addView(new View(host), new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            addActionButton(host, state, bar, R.string.file_manager_import_here,
+                    v -> importFiles(host, state), true);
+        }
+    }
+
+    private static void addActionButton(Activity host, State state, LinearLayout bar, int label,
+                                        View.OnClickListener listener, boolean primary) {
+        MaterialButton button = new MaterialButton(host);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setTextSize(13f);
+        button.setInsetTop(0);
+        button.setInsetBottom(0);
+        button.setMinWidth(0);
+        button.setMinHeight(dp(host, state.landscapeLayout ? 38 : 44));
+        button.setPadding(dp(host, 12), 0, dp(host, 12), 0);
+        if (!primary) styleTextButton(host, state, button);
+        button.setOnClickListener(listener);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMarginStart(dp(host, 3));
+        params.setMarginEnd(dp(host, 3));
+        bar.addView(button, params);
+    }
+
+    private static void styleTextButton(Activity host, State state, MaterialButton button) {
+        button.setAllCaps(false);
+        button.setTextSize(13f);
+        button.setMinWidth(0);
+        button.setInsetTop(0);
+        button.setInsetBottom(0);
+        button.setMinHeight(dp(host, state.landscapeLayout ? 36 : 44));
+        button.setPadding(dp(host, 10), 0, dp(host, 10), 0);
+        button.setBackgroundTintList(ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
+        button.setTextColor(MaterialColors.getColor(button, R.attr.colorPrimary));
     }
 
     private static void confirm(Activity host, State state) {
         if (state.type == FileDialogBridge.DIALOG_BROWSE) return;
         if (state.type == FileDialogBridge.DIALOG_OPEN_FOLDER) {
-            state.finish.onResult(new String[]{state.currentDir.getAbsolutePath()});
+            File selectedDirectory = state.focusedEntry != null
+                    && state.focusedEntry.isDirectory() ? state.focusedEntry : state.currentDir;
+            if (isSharedExternal(host, selectedDirectory)
+                    && !sharedStoragePermissionGranted(host)) {
+                state.pendingUseFolder = true;
+                requestSharedStorage(host, state, selectedDirectory);
+                return;
+            }
+            if (!selectedDirectory.canRead() || !selectedDirectory.canWrite()) {
+                Toast.makeText(host, R.string.file_manager_folder_access_failed,
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+            state.finish.onResult(new String[]{selectedDirectory.getAbsolutePath()});
             return;
         }
         if (state.type == FileDialogBridge.DIALOG_SAVE_FILE) {
-            String name = state.fileName != null ? state.fileName.trim() : "";
-            if (name.isEmpty()) {
-                Toast.makeText(host, R.string.file_manager_empty_name, Toast.LENGTH_SHORT).show();
+            if (isSharedExternal(host, state.currentDir)
+                    && !sharedStoragePermissionGranted(host)) {
+                state.pendingUseFolder = true;
+                requestSharedStorage(host, state, state.currentDir);
                 return;
             }
-            if (!name.contains(".") && !state.extensions.isEmpty()) {
-                name = name + "." + state.extensions.get(0);
+            if (!state.currentDir.canRead() || !state.currentDir.canWrite()) {
+                Toast.makeText(host, R.string.file_manager_folder_access_failed,
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+            String name = state.fileName != null ? state.fileName.trim() : "";
+            if (!isValidEntryName(name)) {
+                Toast.makeText(host, R.string.file_manager_name_invalid, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            String extension = firstSaveExtension(state.filterPatterns);
+            if (!name.contains(".") && extension != null) {
+                name = name + "." + extension;
             }
             File target = new File(state.currentDir, name);
             if (target.exists()) {
@@ -500,15 +819,20 @@ public final class BuiltinFileDialog {
             state.finish.onResult(new String[]{target.getAbsolutePath()});
             return;
         }
-        // Open file: multi select needs explicit confirmation, single select
-        // is resolved directly on the row click.
         List<File> selected = new ArrayList<>(state.selection);
-        if (selected.isEmpty()) {
+        if (selected.size() != 1 && !state.allowMultiple) {
             Toast.makeText(host, R.string.file_manager_nothing_selected, Toast.LENGTH_SHORT).show();
             return;
         }
         String[] paths = new String[selected.size()];
-        for (int i = 0; i < selected.size(); i++) paths[i] = selected.get(i).getAbsolutePath();
+        for (int i = 0; i < selected.size(); i++) {
+            File entry = selected.get(i);
+            if (!entry.isFile() || !entry.canRead()) {
+                Toast.makeText(host, R.string.file_manager_unreadable, Toast.LENGTH_LONG).show();
+                return;
+            }
+            paths[i] = entry.getAbsolutePath();
+        }
         state.finish.onResult(paths);
     }
 
@@ -534,31 +858,58 @@ public final class BuiltinFileDialog {
     }
 
     private static void createFolder(Activity host, State state, String name) {
+        if (!isValidEntryName(name)) {
+            Toast.makeText(host, R.string.file_manager_name_invalid, Toast.LENGTH_SHORT).show();
+            return;
+        }
         File target = new File(state.currentDir, name);
         if (target.exists()) {
-            Toast.makeText(host, R.string.file_manager_overwrite_title, Toast.LENGTH_SHORT).show();
+            Toast.makeText(host, R.string.file_manager_operation_failed, Toast.LENGTH_SHORT).show();
             return;
         }
         if (!target.mkdirs()) {
-            Toast.makeText(host, R.string.file_manager_overwrite_title, Toast.LENGTH_SHORT).show();
+            Toast.makeText(host, R.string.file_manager_operation_failed, Toast.LENGTH_SHORT).show();
             return;
         }
         navigateTo(host, state, state.currentDir);
     }
 
-    /** Shows rename/delete actions for a file or folder entry. */
+    /** Shows file operations for a file or folder entry. */
     private static void showEntryActions(Activity host, State state, File entry) {
-        String[] actions;
-        List<String> list = new ArrayList<>();
-        list.add(host.getString(R.string.file_manager_rename));
-        list.add(host.getString(R.string.global_delete));
-        actions = list.toArray(new String[0]);
+        boolean selected = state.selection.contains(entry);
+        String[] actions = {
+                host.getString(selected ? R.string.file_manager_deselect
+                        : R.string.file_manager_select),
+                host.getString(R.string.file_manager_move),
+                host.getString(R.string.file_manager_rename),
+                host.getString(R.string.global_delete)
+        };
         new MaterialAlertDialogBuilder(host)
                 .setTitle(entry.getName())
                 .setItems(actions, (d, which) -> {
                     if (which == 0) {
-                        promptRename(host, state, entry);
+                        state.manageMode = true;
+                        if (state.selection.contains(entry)) {
+                            state.selection.remove(entry);
+                            state.adapter.notifyDataSetChanged();
+                            updateSelectionButton(host, state);
+                            refreshBottomBar(host, state);
+                        } else {
+                            state.adapter.toggleSelection(entry);
+                            refreshBottomBar(host, state);
+                        }
                     } else if (which == 1) {
+                        state.manageMode = true;
+                        if (!state.selection.contains(entry)) {
+                            state.selection.clear();
+                            state.selection.add(entry);
+                            state.adapter.notifyDataSetChanged();
+                        }
+                        refreshBottomBar(host, state);
+                        chooseMoveDestination(host, state);
+                    } else if (which == 2) {
+                        promptRename(host, state, entry);
+                    } else {
                         confirmDelete(host, state, entry);
                     }
                 })
@@ -585,16 +936,25 @@ public final class BuiltinFileDialog {
     }
 
     private static void renameEntry(Activity host, State state, File entry, String name) {
+        if (!isValidEntryName(name)) {
+            Toast.makeText(host, R.string.file_manager_name_invalid, Toast.LENGTH_SHORT).show();
+            return;
+        }
         File target = new File(state.currentDir, name);
         if (target.exists()) {
-            Toast.makeText(host, R.string.file_manager_overwrite_title, Toast.LENGTH_SHORT).show();
+            Toast.makeText(host, R.string.file_manager_operation_failed, Toast.LENGTH_SHORT).show();
             return;
         }
         if (!entry.renameTo(target)) {
-            Toast.makeText(host, R.string.file_manager_overwrite_title, Toast.LENGTH_SHORT).show();
+            Toast.makeText(host, R.string.file_manager_operation_failed, Toast.LENGTH_SHORT).show();
             return;
         }
         navigateTo(host, state, state.currentDir);
+    }
+
+    private static boolean isValidEntryName(String name) {
+        return name != null && !name.isEmpty() && !name.equals(".") && !name.equals("..")
+                && name.indexOf('/') < 0 && name.indexOf('\\') < 0;
     }
 
     /** Confirms deletion then removes the entry (recursively for folders). */
@@ -627,42 +987,342 @@ public final class BuiltinFileDialog {
         return file.delete();
     }
 
-    private static void navigateTo(Activity host, State state, File directory) {
-        if (directory == null || !directory.isDirectory()) return;
-        if (isSharedExternal(host, directory) && !sharedStoragePermissionGranted(host)) {
-            requestSharedStorage(host, state, directory);
+    private static void importFiles(Activity host, State parent) {
+        File destination = parent.currentDir;
+        show(host, DIALOG_IMPORT_FILES,
+                host.getString(R.string.file_manager_import_title),
+                parent.browseRoot.getAbsolutePath(), null, true, paths -> {
+                    restoreParentDialog(parent);
+                    if (paths == null || paths.length == 0) return;
+                    List<File> sources = new ArrayList<>();
+                    for (String path : paths) {
+                        if (path != null) sources.add(new File(path));
+                    }
+                    if (sources.isEmpty()) return;
+                    confirmConflicts(host, parent, sources, destination, false);
+                });
+    }
+
+    private static void chooseMoveDestination(Activity host, State parent) {
+        List<File> sources = new ArrayList<>(parent.selection);
+        show(host, FileDialogBridge.DIALOG_OPEN_FOLDER,
+                host.getString(R.string.file_manager_select_destination),
+                parent.browseRoot.getAbsolutePath(), null, false, paths -> {
+                    restoreParentDialog(parent);
+                    if (paths == null || paths.length == 0) return;
+                    confirmConflicts(host, parent, sources, new File(paths[0]), true);
+                });
+    }
+
+    private static void restoreParentDialog(State parent) {
+        if (parent.dialog == null || !parent.dialog.isShowing()) return;
+        synchronized (BuiltinFileDialog.class) {
+            sCurrentDialog = new WeakReference<>(parent.dialog);
+            sCurrentCallback = new WeakReference<>(parent.finish);
+        }
+    }
+
+    private static void confirmConflicts(Activity host, State state, List<File> sources,
+                                         File destination, boolean move) {
+        File conflict = null;
+        for (File source : sources) {
+            File target = new File(destination, source.getName());
+            if (target.exists()) {
+                conflict = target;
+                break;
+            }
+        }
+        if (conflict == null) {
+            transferFiles(host, state, sources, destination, move, false);
             return;
         }
-        state.currentDir = directory;
-        state.selection.clear();
-        List<File> entries = new ArrayList<>();
-        File[] listed = directory.listFiles();
-        if (listed == null && isSharedExternal(host, directory)) {
-            if (Build.VERSION.SDK_INT >= 30 && !android.os.Environment.isExternalStorageManager()) {
-                requestSharedStorage(host, state, directory);
-            } else {
-                Toast.makeText(host, R.string.file_manager_storage_permission, Toast.LENGTH_LONG).show();
+        File firstConflict = conflict;
+        new MaterialAlertDialogBuilder(host)
+                .setTitle(move ? R.string.file_manager_move_title
+                        : R.string.file_manager_import_title)
+                .setMessage(host.getString(R.string.file_manager_conflict_message,
+                        firstConflict.getName()))
+                .setPositiveButton(R.string.global_yes, (dialog, which) ->
+                        transferFiles(host, state, sources, destination, move, true))
+                .setNegativeButton(R.string.global_no, null)
+                .show();
+    }
+
+    private static void transferFiles(Activity host, State state, List<File> sources,
+                                      File destination, boolean move, boolean replace) {
+        ProgressBar progressBar = new ProgressBar(host);
+        Dialog progress = new MaterialAlertDialogBuilder(host)
+                .setTitle(move ? R.string.file_manager_move_title
+                        : R.string.file_manager_import_title)
+                .setView(progressBar)
+                .setCancelable(false)
+                .create();
+        progress.show();
+        FILE_OPERATIONS.execute(() -> {
+            List<File> failed = new ArrayList<>();
+            for (File source : sources) {
+                File target = new File(destination, source.getName());
+                if (source.equals(target) || isInside(source, destination)) {
+                    failed.add(source);
+                    continue;
+                }
+                boolean cleanupTarget = !target.exists();
+                try {
+                    if (target.exists()) {
+                        if (!replace || !deleteRecursively(target)) {
+                            throw new IOException("Unable to replace destination");
+                        }
+                        cleanupTarget = true;
+                    }
+                    if (move && source.renameTo(target)) continue;
+                    if (move) {
+                        copyRecursively(source, target);
+                        if (!deleteRecursively(source)) {
+                            deleteRecursively(target);
+                            throw new IOException("Unable to remove source after copy");
+                        }
+                    } else {
+                        copyRecursively(source, target);
+                    }
+                } catch (IOException | SecurityException e) {
+                    if (cleanupTarget) deleteRecursively(target);
+                    Log.e(TAG, "File transfer failed: " + source, e);
+                    failed.add(source);
+                }
+            }
+            host.runOnUiThread(() -> {
+                progress.dismiss();
+                if (!failed.isEmpty()) {
+                    Toast.makeText(host, host.getString(
+                            R.string.file_manager_operation_failures,
+                            failed.size(), failed.get(0).getName()),
+                            Toast.LENGTH_LONG).show();
+                }
+                if (!host.isFinishing() && !host.isDestroyed()
+                        && state.dialog != null && state.dialog.isShowing()) {
+                    state.selection.clear();
+                    refreshCurrentDirectory(host, state);
+                    refreshBottomBar(host, state);
+                }
+            });
+        });
+    }
+
+    private static boolean isInside(File source, File destination) {
+        try {
+            String sourcePath = source.getCanonicalPath();
+            String destinationPath = destination.getCanonicalPath();
+            return destinationPath.startsWith(sourcePath + File.separator);
+        } catch (IOException | SecurityException e) {
+            Log.e(TAG, "Unable to resolve transfer paths", e);
+            return true;
+        }
+    }
+
+    private static void copyRecursively(File source, File destination) throws IOException {
+        if (source.isDirectory()) {
+            if (!destination.mkdirs() && !destination.isDirectory()) {
+                throw new IOException("Unable to create destination directory");
+            }
+            File[] children = source.listFiles();
+            if (children == null) throw new IOException("Unable to list source directory");
+            for (File child : children) {
+                copyRecursively(child, new File(destination, child.getName()));
             }
             return;
         }
-        if (listed != null) entries.addAll(Arrays.asList(listed));
-        Collections.sort(entries, (a, b) -> {
-            if (a.isDirectory() != b.isDirectory()) return a.isDirectory() ? -1 : 1;
-            return a.getName().compareToIgnoreCase(b.getName());
-        });
+        File parent = destination.getParentFile();
+        if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) {
+            throw new IOException("Unable to create destination parent");
+        }
+        try (InputStream input = new FileInputStream(source);
+             FileOutputStream output = new FileOutputStream(destination)) {
+            byte[] buffer = new byte[32 * 1024];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                output.write(buffer, 0, count);
+            }
+        }
+    }
+
+    private static void confirmDeleteSelected(Activity host, State state) {
+        List<File> selected = new ArrayList<>(state.selection);
+        new MaterialAlertDialogBuilder(host)
+                .setTitle(R.string.global_delete)
+                .setMessage(host.getString(R.string.file_manager_delete_selected_confirm,
+                        selected.size()))
+                .setPositiveButton(R.string.global_yes, (dialog, which) -> {
+                    ProgressBar progressBar = new ProgressBar(host);
+                    Dialog progress = new MaterialAlertDialogBuilder(host)
+                            .setTitle(R.string.global_delete)
+                            .setView(progressBar)
+                            .setCancelable(false)
+                            .create();
+                    progress.show();
+                    FILE_OPERATIONS.execute(() -> {
+                        List<File> failed = new ArrayList<>();
+                        for (File entry : selected) {
+                            if (!deleteRecursively(entry)) failed.add(entry);
+                        }
+                        host.runOnUiThread(() -> {
+                            progress.dismiss();
+                            if (!failed.isEmpty()) {
+                                Toast.makeText(host, host.getString(
+                                        R.string.file_manager_operation_failures,
+                                        failed.size(), failed.get(0).getName()),
+                                        Toast.LENGTH_LONG).show();
+                            }
+                            if (!host.isFinishing() && !host.isDestroyed() && state.dialog != null
+                                    && state.dialog.isShowing()) {
+                                state.selection.clear();
+                                refreshCurrentDirectory(host, state);
+                                refreshBottomBar(host, state);
+                            }
+                        });
+                    });
+                })
+                .setNegativeButton(R.string.global_no, null)
+                .show();
+    }
+
+    private static void navigateTo(Activity host, State state, File directory) {
+        if (directory == null || !directory.isDirectory()) return;
+        if (!isWithinBrowseRoot(state, directory) || !isAccessibleDirectory(host, directory)) {
+            Log.w(TAG, "Blocked navigation outside the dialog's starting directory: "
+                    + directory.getAbsolutePath());
+            return;
+        }
+        state.currentDir = directory;
+        state.directoryEntryCount = -1;
+        state.lastClickedFile = null;
+        state.focusedEntry = null;
+        if (!state.searchQuery.isEmpty()) {
+            state.searchInput.setText("");
+        }
+        state.selection.clear();
+        if (state.type == FileDialogBridge.DIALOG_BROWSE && state.manageMode) {
+            state.manageMode = false;
+        }
+        updateSelectionButton(host, state);
         state.pathView.setText(directory.getAbsolutePath());
-        state.upButton.setEnabled(directory.getParentFile() != null);
-        state.adapter.setEntries(entries);
+        state.pathView.setContentDescription(directory.getAbsolutePath()
+                + ". " + host.getString(R.string.file_manager_path_title));
+        state.sortButton.setText(sortLabel(state.sortMode));
+        File parent = directory.getParentFile();
+        state.upButton.setEnabled(parent != null && isWithinBrowseRoot(state, parent)
+                && isAccessibleDirectory(host, parent));
+        updateLocationSelection(state, directory);
+        state.emptyView.setText(R.string.file_manager_no_results);
+        refreshBottomBar(host, state);
+        refreshCurrentDirectory(host, state);
+    }
+
+    private static void refreshCurrentDirectory(Activity host, State state) {
+        File directory = state.currentDir;
+        String path = directory.getAbsolutePath();
+        long requestId = ++state.listingRequestId;
+        state.emptyView.setText(R.string.file_manager_loading);
+        state.adapter.setEntries(Collections.emptyList());
+        if (isSharedExternal(host, directory) && !sharedStoragePermissionGranted(host)) {
+            state.emptyView.setText(R.string.file_manager_storage_permission);
+            requestSharedStorage(host, state, directory);
+            return;
+        }
+        Log.i(TAG, "Starting directory scan: " + path);
+        DIRECTORY_LISTING.execute(() -> {
+            File[] listed = null;
+            RuntimeException failure = null;
+            try {
+                listed = directory.listFiles();
+            } catch (RuntimeException e) {
+                failure = e;
+            }
+            Log.i(TAG, "Directory scan finished: " + path
+                    + ", entries=" + (listed != null ? listed.length : "unavailable"));
+            File[] result = listed;
+            RuntimeException listingFailure = failure;
+            host.runOnUiThread(() -> {
+                if (requestId != state.listingRequestId || !directory.equals(state.currentDir)
+                    || host.isFinishing() || host.isDestroyed()) {
+                    return;
+                }
+                if (listingFailure != null) {
+                    Log.w(TAG, "Directory scan failed for " + path, listingFailure);
+                    state.emptyView.setText(R.string.file_manager_unreadable);
+                    return;
+                }
+                if (result == null && isSharedExternal(host, directory)) {
+                    if (Build.VERSION.SDK_INT >= 30
+                            && !android.os.Environment.isExternalStorageManager()) {
+                        state.emptyView.setText(R.string.file_manager_storage_permission);
+                        requestSharedStorage(host, state, directory);
+                    } else {
+                        Log.w(TAG, "Shared storage listing failed for " + path
+                                + " (exists=" + directory.exists()
+                                + ", readable=" + directory.canRead()
+                                + ", allFilesAccess="
+                                + (Build.VERSION.SDK_INT >= 30
+                                && android.os.Environment.isExternalStorageManager()) + ")");
+                        state.emptyView.setText(R.string.file_manager_unreadable);
+                    }
+                    return;
+                }
+                if (result == null) {
+                    Log.w(TAG, "listFiles returned null for " + path
+                            + " (exists=" + directory.exists()
+                            + ", readable=" + directory.canRead()
+                            + ", writable=" + directory.canWrite() + ")");
+                    state.emptyView.setText(R.string.file_manager_unreadable);
+                    return;
+                }
+                try {
+                    state.adapter.setEntries(Arrays.asList(result));
+                    updateEmptyMessage(state);
+                    Log.i(TAG, "Listed " + result.length + " entries at " + path
+                            + "; visible entries=" + state.adapter.getCount());
+                } catch (SecurityException e) {
+                    Log.w(TAG, "Permission denied while reading entries in " + path, e);
+                    state.emptyView.setText(R.string.file_manager_unreadable);
+                    state.adapter.setEntries(Collections.emptyList());
+                }
+            });
+        });
     }
 
     private static File[] rootCandidates(Activity host) {
         List<File> roots = new ArrayList<>();
-        for (File root : sharedStorageRoots(host)) addRoot(roots, root);
         File gameHome = new File(git.artdeell.mojo.Tools.DIR_GAME_HOME);
         addRoot(roots, gameHome);
         addRoot(roots, host.getExternalFilesDir(null));
-        addRoot(roots, host.getFilesDir());
+        for (File root : sharedStorageRoots(host)) addRoot(roots, root);
         return roots.toArray(new File[0]);
+    }
+
+    private static boolean isAccessibleDirectory(Activity host, File directory) {
+        for (File root : rootCandidates(host)) {
+            try {
+                String path = directory.getCanonicalPath();
+                String rootPath = root.getCanonicalPath();
+                if (path.equals(rootPath) || path.startsWith(rootPath + File.separator)) {
+                    return true;
+                }
+            } catch (IOException e) {
+                Log.w(TAG, "Unable to resolve file manager location", e);
+            }
+        }
+        return false;
+    }
+
+    private static boolean isWithinBrowseRoot(State state, File directory) {
+        try {
+            String rootPath = state.browseRoot.getCanonicalPath();
+            String directoryPath = directory.getCanonicalPath();
+            return directoryPath.equals(rootPath)
+                    || directoryPath.startsWith(rootPath + File.separator);
+        } catch (IOException e) {
+            Log.w(TAG, "Unable to check dialog navigation boundary", e);
+            return false;
+        }
     }
 
     private static List<File> sharedStorageRoots(Activity host) {
@@ -701,19 +1361,141 @@ public final class BuiltinFileDialog {
         return root.getName();
     }
 
+    private static void updateLocationSelection(State state, File directory) {
+        File selected = null;
+        int selectedPathLength = -1;
+        String directoryPath = directory.getAbsolutePath();
+        for (File location : state.locations) {
+            String locationPath = location.getAbsolutePath();
+            boolean containsDirectory = directoryPath.equals(locationPath)
+                    || directoryPath.startsWith(locationPath.endsWith(File.separator)
+                    ? locationPath : locationPath + File.separator);
+            if (containsDirectory && locationPath.length() > selectedPathLength) {
+                selected = location;
+                selectedPathLength = locationPath.length();
+            }
+        }
+        for (int i = 0; i < state.locationButtons.size(); i++) {
+            MaterialButton button = state.locationButtons.get(i);
+            boolean active = state.locations.get(i).equals(selected);
+            int background = MaterialColors.getColor(button, active
+                    ? R.attr.colorSecondaryContainer : R.attr.colorSurfaceContainerLow);
+            int foreground = MaterialColors.getColor(button, active
+                    ? R.attr.colorOnSecondaryContainer : R.attr.colorOnSurfaceVariant);
+            button.setBackgroundTintList(ColorStateList.valueOf(background));
+            button.setTextColor(foreground);
+            button.setIconTint(ColorStateList.valueOf(foreground));
+        }
+    }
+
+    private static void updateSelectionButton(Activity host, State state) {
+        if (state.selectionButton == null) return;
+        int count = state.selection.size();
+        if (count == 0) {
+            int label = state.type == FileDialogBridge.DIALOG_OPEN_FILE
+                    ? R.string.file_manager_open
+                    : state.type == DIALOG_IMPORT_FILES
+                    ? R.string.file_manager_import_selected : R.string.file_manager_select;
+            state.selectionButton.setText(label);
+        } else if (state.type == DIALOG_IMPORT_FILES) {
+            state.selectionButton.setText(host.getString(
+                    R.string.file_manager_import_count, count));
+        } else {
+            state.selectionButton.setText(host.getString(R.string.file_manager_open_count, count));
+        }
+        state.selectionButton.setEnabled(count > 0);
+    }
+
+    private static void updateEmptyMessage(State state) {
+        if (state.adapter.getCount() > 0) {
+            state.emptyView.setText(R.string.file_manager_no_results);
+        } else if (state.searchQuery.length() > 0
+                || (state.type != FileDialogBridge.DIALOG_OPEN_FOLDER
+                && !state.filterPatterns.isEmpty())) {
+            state.emptyView.setText(R.string.file_manager_no_results);
+        } else if (state.directoryEntryCount == 0) {
+            state.emptyView.setText(R.string.file_manager_empty);
+        } else if (state.type == FileDialogBridge.DIALOG_OPEN_FOLDER) {
+            state.emptyView.setText(R.string.file_manager_no_folders);
+        } else {
+            state.emptyView.setText(R.string.file_manager_no_results);
+        }
+    }
+
+    private static void showSortMenu(Activity host, State state) {
+        PopupMenu menu = new PopupMenu(host, state.sortButton);
+        int[] labels = {R.string.file_manager_sort_name, R.string.file_manager_sort_date,
+                R.string.file_manager_sort_size};
+        for (int i = 0; i < labels.length; i++) {
+            MenuItem item = menu.getMenu().add(0, i, i, labels[i]);
+            item.setCheckable(true);
+            item.setChecked(state.sortMode == i);
+        }
+        menu.setOnMenuItemClickListener(item -> {
+            state.sortMode = item.getItemId();
+            state.sortButton.setText(sortLabel(state.sortMode));
+            state.adapter.setSortMode(state.sortMode);
+            return true;
+        });
+        menu.show();
+    }
+
+    private static int sortLabel(int mode) {
+        switch (mode) {
+            case 1:
+                return R.string.file_manager_sort_date;
+            case 2:
+                return R.string.file_manager_sort_size;
+            default:
+                return R.string.file_manager_sort_name;
+        }
+    }
+
+    private static void promptPath(Activity host, State state) {
+        EditText input = new EditText(host);
+        input.setSingleLine(true);
+        input.setHint(R.string.file_manager_path_hint);
+        input.setText(state.currentDir.getAbsolutePath());
+        input.setSelection(input.length());
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(host)
+                .setTitle(R.string.file_manager_path_title)
+                .setView(input)
+                .setPositiveButton(android.R.string.ok, null)
+                .setNegativeButton(R.string.global_cancel, null);
+        androidx.appcompat.app.AlertDialog dialog = builder.create();
+        dialog.setOnShowListener(ignored -> {
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                File target = new File(input.getText().toString().trim());
+                if (!target.isAbsolute() || !target.isDirectory()
+                        || !isWithinBrowseRoot(state, target)
+                        || !isAccessibleDirectory(host, target)) {
+                    Toast.makeText(host, R.string.file_manager_path_invalid,
+                            Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                dialog.dismiss();
+                navigateTo(host, state, target);
+            });
+        });
+        dialog.show();
+    }
+
     private static File initialDirectory(Activity host, String defaultPath, int type) {
         if (defaultPath != null && !defaultPath.isEmpty()) {
             File candidate = new File(defaultPath);
             if (!candidate.isDirectory()) {
                 File parent = candidate.getParentFile();
-                if (parent != null && parent.isDirectory()) return parent;
+                if (parent != null && parent.isDirectory()
+                        && isAccessibleDirectory(host, parent)) return parent;
             }
-            if (candidate.isDirectory()) return candidate;
+            if (candidate.isDirectory() && isAccessibleDirectory(host, candidate)) {
+                return candidate;
+            }
         }
         for (File root : rootCandidates(host)) {
             if (root.isDirectory()) return root;
         }
-        return new File("/");
+        return host.getFilesDir();
     }
 
     private static String defaultSaveName(Activity host, String defaultPath) {
@@ -723,26 +1505,60 @@ public final class BuiltinFileDialog {
         return candidate.getName();
     }
 
-    // "*.png", "*.jpg;*.jpeg", "png,jpg", "*", "" into a lowercase extension
-    // list. An empty result means all files are shown.
+    // Converts TinyFD filters such as "*.png", "*.tar.gz" and "png,jpg" to
+    // case-insensitive filename patterns. An empty result means all files.
     private static List<String> parseFilterPatterns(String[] filterPatterns) {
-        List<String> extensions = new ArrayList<>();
+        List<String> patterns = new ArrayList<>();
         if (filterPatterns != null) {
             for (String pattern : filterPatterns) {
                 if (pattern == null) continue;
-                for (String extension : pattern.split("[;,]")) {
-                    extension = extension.trim().toLowerCase();
-                    while (extension.startsWith("*")) extension = extension.substring(1);
-                    while (extension.startsWith(".")) extension = extension.substring(1);
-                    if (extension.isEmpty() || extension.equals("*")) return new ArrayList<>();
-                    if (!extensions.contains(extension)) extensions.add(extension);
+                for (String filter : pattern.split("[;,]")) {
+                    filter = filter.trim().toLowerCase(Locale.ROOT);
+                    if (filter.isEmpty()) continue;
+                    if (filter.equals("*") || filter.equals("*.*")) return new ArrayList<>();
+                    if (filter.indexOf('*') < 0 && filter.indexOf('?') < 0) {
+                        while (filter.startsWith(".")) filter = filter.substring(1);
+                        if (filter.isEmpty()) continue;
+                        filter = "*." + filter;
+                    }
+                    if (!patterns.contains(filter)) patterns.add(filter);
                 }
             }
         }
-        return extensions;
+        return patterns;
     }
 
-    private static String defaultDialogTitle(Activity host, int type) {
+    @Nullable
+    private static String firstSaveExtension(List<String> patterns) {
+        if (patterns.isEmpty()) return null;
+        String pattern = patterns.get(0);
+        if (!pattern.startsWith("*.") || pattern.indexOf('*', 2) >= 0
+                || pattern.indexOf('?') >= 0) return null;
+        return pattern.substring(2);
+    }
+
+    private static boolean matchesFileFilter(String fileName, List<String> patterns) {
+        if (patterns.isEmpty()) return true;
+        String candidate = fileName.toLowerCase(Locale.ROOT);
+        for (String pattern : patterns) {
+            StringBuilder regex = new StringBuilder("^");
+            for (int i = 0; i < pattern.length(); i++) {
+                char character = pattern.charAt(i);
+                if (character == '*') {
+                    regex.append(".*");
+                } else if (character == '?') {
+                    regex.append('.');
+                } else {
+                    regex.append(Pattern.quote(String.valueOf(character)));
+                }
+            }
+            regex.append('$');
+            if (candidate.matches(regex.toString())) return true;
+        }
+        return false;
+    }
+
+    private static String defaultDialogTitle(Activity host, int type, boolean allowMultiple) {
         switch (type) {
             case FileDialogBridge.DIALOG_SAVE_FILE:
                 return host.getString(R.string.file_manager_title_save);
@@ -750,8 +1566,12 @@ public final class BuiltinFileDialog {
                 return host.getString(R.string.file_manager_title_folder);
             case FileDialogBridge.DIALOG_BROWSE:
                 return host.getString(R.string.file_manager_title_browse);
+            case DIALOG_IMPORT_FILES:
+                return host.getString(R.string.file_manager_import_title);
             default:
-                return host.getString(R.string.file_manager_title_open);
+                return host.getString(allowMultiple
+                        ? R.string.file_manager_title_open_multiple
+                        : R.string.file_manager_title_open);
         }
     }
 
@@ -762,14 +1582,36 @@ public final class BuiltinFileDialog {
     private static class State {
         int type;
         boolean allowMultiple;
-        List<String> extensions;
+        boolean compactLayout;
+        boolean landscapeLayout;
+        List<String> filterPatterns;
         EntryAdapter adapter;
         TextView pathView;
-        TextView upButton;
+        MaterialButton upButton;
+        TextView emptyView;
+        MaterialButton selectionButton;
+        LinearLayout bottomBar;
+        final List<File> locations = new ArrayList<>();
+        final List<MaterialButton> locationButtons = new ArrayList<>();
         ResultCallback finish;
+        Dialog dialog;
         File currentDir = new File("/");
+        File browseRoot = new File("/");
         final LinkedHashSet<File> selection = new LinkedHashSet<>();
-        String fileName = "";
+        boolean manageMode;
+        boolean pendingUseFolder;
+        long listingRequestId;
+        int sortMode;
+        int directoryEntryCount = -1;
+        String defaultPath;
+        String searchQuery = "";
+        EditText fileNameInput;
+        EditText searchInput;
+        MaterialButton sortButton;
+        String fileName;
+        File lastClickedFile;
+        long lastClickTime;
+        File focusedEntry;
     }
 
     private static class EntryAdapter extends BaseAdapter {
@@ -779,6 +1621,7 @@ public final class BuiltinFileDialog {
 
         private final Activity host;
         private final State state;
+        private List<File> allEntries = new ArrayList<>();
         private List<File> entries = new ArrayList<>();
 
         EntryAdapter(Activity host, State state) {
@@ -787,36 +1630,115 @@ public final class BuiltinFileDialog {
         }
 
         void setEntries(List<File> listed) {
-            List<String> extensions = state.extensions;
-            entries = new ArrayList<>(listed.size());
-            for (File entry : listed) {
+            allEntries = new ArrayList<>(listed);
+            state.directoryEntryCount = listed.size();
+            updateEntries();
+        }
+
+        void setSearchQuery(String query) {
+            state.searchQuery = query;
+            updateEntries();
+        }
+
+        void setSortMode(int sortMode) {
+            state.sortMode = sortMode;
+            updateEntries();
+        }
+
+        private void updateEntries() {
+            entries = new ArrayList<>(allEntries.size());
+            String query = state.searchQuery.toLowerCase(Locale.ROOT);
+            for (File entry : allEntries) {
                 if (entry.isDirectory()
-                        || extensions.isEmpty()
-                        || extensions.contains(extensionOf(entry.getName()))) {
-                    entries.add(entry);
+                        || (state.type != FileDialogBridge.DIALOG_OPEN_FOLDER
+                        && matchesFileFilter(entry.getName(), state.filterPatterns))) {
+                    if (query.isEmpty()
+                            || entry.getName().toLowerCase(Locale.ROOT)
+                                    .contains(query)) {
+                        entries.add(entry);
+                    }
                 }
             }
+            Collections.sort(entries, (a, b) -> {
+                if (a.isDirectory() != b.isDirectory()) return a.isDirectory() ? -1 : 1;
+                int comparison;
+                if (state.sortMode == 1) {
+                    comparison = Long.compare(b.lastModified(), a.lastModified());
+                } else if (state.sortMode == 2 && !a.isDirectory()) {
+                    comparison = Long.compare(b.length(), a.length());
+                } else {
+                    comparison = 0;
+                }
+                if (comparison == 0) {
+                    comparison = a.getName().compareToIgnoreCase(b.getName());
+                }
+                return comparison;
+            });
             notifyDataSetChanged();
         }
 
         void onRowClick(int position) {
             File entry = entries.get(position);
             if (entry.isDirectory()) {
-                navigateTo(host, state, entry);
+                if (state.type == FileDialogBridge.DIALOG_BROWSE && state.manageMode) {
+                    toggleSelection(entry);
+                    return;
+                }
+                if (isDoubleClick(entry)) {
+                    navigateTo(host, state, entry);
+                } else {
+                    state.focusedEntry = entry;
+                    notifyDataSetChanged();
+                }
+                return;
+            }
+            if (state.type == FileDialogBridge.DIALOG_SAVE_FILE) {
+                state.fileName = entry.getName();
+                if (state.fileNameInput != null) {
+                    state.fileNameInput.setText(state.fileName);
+                    state.fileNameInput.setSelection(state.fileName.length());
+                }
                 return;
             }
             if (state.type == FileDialogBridge.DIALOG_BROWSE) {
-                Tools.openPath(host, entry, false);
+                if (state.manageMode) {
+                    toggleSelection(entry);
+                    return;
+                }
+                if (isDoubleClick(entry)) {
+                    Tools.openPath(host, entry, false);
+                } else {
+                    state.focusedEntry = entry;
+                    notifyDataSetChanged();
+                }
                 return;
             }
-            if (state.type == FileDialogBridge.DIALOG_OPEN_FILE && !state.allowMultiple) {
-                state.finish.onResult(new String[]{entry.getAbsolutePath()});
-                return;
+            if (state.type == FileDialogBridge.DIALOG_OPEN_FILE
+                    || state.type == DIALOG_IMPORT_FILES) {
+                toggleSelection(entry);
             }
-            if (state.allowMultiple) {
-                if (!state.selection.remove(entry)) state.selection.add(entry);
-                notifyDataSetChanged();
+        }
+
+        private boolean isDoubleClick(File entry) {
+            long now = SystemClock.elapsedRealtime();
+            boolean doubleClick = entry.equals(state.lastClickedFile)
+                    && now - state.lastClickTime < 450;
+            state.lastClickedFile = doubleClick ? null : entry;
+            state.lastClickTime = doubleClick ? 0 : now;
+            return doubleClick;
+        }
+
+        void toggleSelection(File entry) {
+            if (!state.allowMultiple && (state.type == FileDialogBridge.DIALOG_OPEN_FILE
+                    || state.type == DIALOG_IMPORT_FILES)) {
+                state.selection.clear();
+                state.selection.add(entry);
+            } else if (!state.selection.remove(entry)) {
+                state.selection.add(entry);
             }
+            state.focusedEntry = null;
+            notifyDataSetChanged();
+            updateSelectionButton(host, state);
         }
 
         @Override public int getCount() {
@@ -842,60 +1764,97 @@ public final class BuiltinFileDialog {
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
             LinearLayout row;
-            TextView nameView;
-            ImageView selectionView;
             if (convertView instanceof LinearLayout) {
                 row = (LinearLayout) convertView;
-                nameView = row.findViewById(R.id.file_manager_name);
-                selectionView = row.findViewById(R.id.file_manager_check);
             } else {
-                row = new LinearLayout(host);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                int padding = dp(host, 12);
-                row.setPadding(padding, padding, padding, padding);
-
-                ImageView iconView = new ImageView(host);
-                iconView.setId(R.id.file_manager_icon);
-                iconView.setLayoutParams(new LinearLayout.LayoutParams(dp(host, 24), dp(host, 24)));
-                row.addView(iconView);
-
-                nameView = new TextView(host);
-                nameView.setId(R.id.file_manager_name);
-                nameView.setTextSize(14f);
-                nameView.setPadding(dp(host, 12), 0, dp(host, 8), 0);
-                row.addView(nameView, new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-                selectionView = new ImageView(host);
-                selectionView.setId(R.id.file_manager_check);
-                selectionView.setLayoutParams(new LinearLayout.LayoutParams(dp(host, 20), dp(host, 20)));
-                row.addView(selectionView);
+                row = (LinearLayout) LayoutInflater.from(host).inflate(
+                        R.layout.item_file_manager_entry, parent, false);
             }
 
+            TextView nameView = row.findViewById(R.id.file_manager_name);
+            TextView detailView = row.findViewById(R.id.file_manager_detail);
+            TextView sizeView = row.findViewById(R.id.file_manager_size);
+            TextView modifiedView = row.findViewById(R.id.file_manager_modified);
+            ImageView iconView = row.findViewById(R.id.file_manager_icon);
+            ImageView selectionView = row.findViewById(R.id.file_manager_check);
             File entry = getItem(position);
             nameView.setText(entry.getName());
-            ImageView iconView = row.findViewById(R.id.file_manager_icon);
-            boolean selected = state.selection.contains(entry);
+            boolean selected = state.selection.contains(entry) || entry.equals(state.focusedEntry);
+            DateFormat dateFormat = DateFormat.getDateTimeInstance(
+                    DateFormat.SHORT, DateFormat.SHORT);
+            sizeView.setVisibility(state.landscapeLayout ? View.VISIBLE : View.GONE);
+            modifiedView.setVisibility(state.landscapeLayout ? View.VISIBLE : View.GONE);
+            detailView.setVisibility(state.landscapeLayout ? View.GONE : View.VISIBLE);
+            if (entry.isDirectory()) {
+                detailView.setText(R.string.file_manager_folder_detail);
+                sizeView.setText("");
+            } else {
+                detailView.setText(host.getString(
+                        R.string.file_manager_file_detail, readableSize(entry.length())));
+                sizeView.setText(readableSize(entry.length()));
+            }
+            modifiedView.setText(dateFormat.format(new Date(entry.lastModified())));
+            sizeView.setTextColor(MaterialColors.getColor(sizeView, selected
+                    ? R.attr.colorOnPrimaryContainer : R.attr.colorOnSurfaceVariant));
+            modifiedView.setTextColor(MaterialColors.getColor(modifiedView, selected
+                    ? R.attr.colorOnPrimaryContainer : R.attr.colorOnSurfaceVariant));
+            nameView.setTextColor(MaterialColors.getColor(nameView, selected
+                    ? R.attr.colorOnPrimaryContainer : R.attr.colorOnSurface));
+            detailView.setTextColor(MaterialColors.getColor(detailView, selected
+                    ? R.attr.colorOnPrimaryContainer : R.attr.colorOnSurfaceVariant));
             if (entry.isDirectory()) {
                 iconView.setImageResource(R.drawable.ic_folder);
-                selectionView.setVisibility(View.INVISIBLE);
-            } else {
-                iconView.setImageResource(R.drawable.ic_px_file);
+                iconView.setColorFilter(MaterialColors.getColor(iconView, selected
+                        ? R.attr.colorOnPrimaryContainer : R.attr.colorPrimary));
                 if (selected) {
                     selectionView.setImageResource(R.drawable.ic_check_circle);
+                    selectionView.setColorFilter(MaterialColors.getColor(
+                            selectionView, R.attr.colorPrimary));
+                    selectionView.setVisibility(View.VISIBLE);
+                } else {
+                    selectionView.setVisibility(View.INVISIBLE);
+                }
+            } else {
+                iconView.setImageResource(R.drawable.ic_px_file);
+                iconView.setColorFilter(MaterialColors.getColor(iconView, selected
+                        ? R.attr.colorOnPrimaryContainer : R.attr.colorOnSurfaceVariant));
+                if (selected) {
+                    selectionView.setImageResource(R.drawable.ic_check_circle);
+                    selectionView.setColorFilter(MaterialColors.getColor(
+                            selectionView, R.attr.colorPrimary));
                     selectionView.setVisibility(View.VISIBLE);
                 } else {
                     selectionView.setVisibility(View.INVISIBLE);
                 }
             }
+            if (selected) {
+                row.setBackgroundColor(MaterialColors.getColor(row, R.attr.colorPrimaryContainer));
+            } else {
+                TypedValue selectableBackground = new TypedValue();
+                if (host.getTheme().resolveAttribute(android.R.attr.selectableItemBackground,
+                        selectableBackground, true) && selectableBackground.resourceId != 0) {
+                    row.setBackgroundResource(selectableBackground.resourceId);
+                }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                row.setOnContextClickListener(v -> {
+                    if (state.type != FileDialogBridge.DIALOG_BROWSE) return false;
+                    showEntryActions(host, state, entry);
+                    return true;
+                });
+            }
             return row;
         }
     }
 
-    private static String extensionOf(String fileName) {
-        int dot = fileName.lastIndexOf('.');
-        if (dot < 0 || dot == fileName.length() - 1) return "";
-        return fileName.substring(dot + 1).toLowerCase();
+    private static String readableSize(long size) {
+        if (size < 1024) return size + " B";
+        if (size < 1024 * 1024) return String.format(java.util.Locale.ROOT,
+                "%.1f KB", size / 1024.0);
+        if (size < 1024L * 1024 * 1024) return String.format(java.util.Locale.ROOT,
+                "%.1f MB", size / (1024.0 * 1024));
+        return String.format(java.util.Locale.ROOT,
+                "%.1f GB", size / (1024.0 * 1024 * 1024));
     }
+
 }

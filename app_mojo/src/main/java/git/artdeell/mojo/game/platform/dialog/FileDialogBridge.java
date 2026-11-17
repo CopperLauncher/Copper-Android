@@ -2,9 +2,11 @@ package git.artdeell.mojo.game.platform.dialog;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.media.ToneGenerator;
 import android.text.InputType;
 import android.util.Log;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
 
@@ -16,6 +18,7 @@ import git.artdeell.mojo.Tools;
 
 import java.util.concurrent.CountDownLatch;
 import java.lang.ref.WeakReference;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Bridges desktop file/message dialogs (LWJGL tinyfd and LWJGL NFD) with the
@@ -43,6 +46,8 @@ public class FileDialogBridge {
     public static final int MESSAGE_CANCEL = 0;
 
     private static WeakReference<Activity> sHostActivity;
+    private static boolean sNativeInitialized;
+    private static final AtomicBoolean sDialogRequestActive = new AtomicBoolean();
 
     private FileDialogBridge() {
     }
@@ -56,6 +61,14 @@ public class FileDialogBridge {
      */
     public static void setHostActivity(Activity activity) {
         sHostActivity = new WeakReference<>(activity);
+        ensureNativeInitialized();
+    }
+
+    private static synchronized void ensureNativeInitialized() {
+        if (sNativeInitialized) return;
+        System.loadLibrary("mojort");
+        nativeInit();
+        sNativeInitialized = true;
     }
 
     /**
@@ -89,17 +102,32 @@ public class FileDialogBridge {
     public static String openFileDialog(String title, String defaultPath,
                                         String[] filterPatterns, String singleFilterDescription,
                                         boolean allowMultiple) {
-        String[] paths = awaitDialog(DIALOG_OPEN_FILE, title, defaultPath,
-                filterPatterns, allowMultiple);
+        String[] paths = openFileDialogPaths(title, defaultPath, filterPatterns,
+                singleFilterDescription, allowMultiple);
         if (paths == null || paths.length == 0) return null;
         return joinPaths(paths);
+    }
+
+    /** Returns selected paths individually for NFD, which has no path delimiter. */
+    @Nullable
+    public static String[] openFileDialogPaths(String title, String defaultPath,
+                                               String[] filterPatterns,
+                                               String singleFilterDescription,
+                                               boolean allowMultiple) {
+        String[] paths = awaitDialog(DIALOG_OPEN_FILE, title, defaultPath,
+                filterPatterns, singleFilterDescription, allowMultiple);
+        Log.i(TAG, "File dialog completed, selected="
+                + (paths != null ? paths.length : 0));
+        return paths;
     }
 
     // Returns the path the game should write to, or null when cancelled.
     public static String saveFileDialog(String title, String defaultPath,
                                         String[] filterPatterns, String singleFilterDescription) {
         String[] paths = awaitDialog(DIALOG_SAVE_FILE, title, defaultPath,
-                filterPatterns, false);
+                filterPatterns, singleFilterDescription, false);
+        Log.i(TAG, "Save dialog completed, selected="
+                + (paths != null ? paths.length : 0));
         if (paths == null || paths.length == 0) return null;
         return paths[0];
     }
@@ -108,6 +136,8 @@ public class FileDialogBridge {
     public static String selectFolderDialog(String title, String defaultPath) {
         String[] paths = awaitDialog(DIALOG_OPEN_FOLDER, title, defaultPath,
                 null, false);
+        Log.i(TAG, "Folder dialog completed, selected="
+                + (paths != null ? paths.length : 0));
         if (paths == null || paths.length == 0) return null;
         return paths[0];
     }
@@ -192,28 +222,44 @@ public class FileDialogBridge {
     @Nullable
     private static String[] awaitDialog(int type, String title, String defaultPath,
                                         String[] filterPatterns, boolean allowMultiple) {
+        return awaitDialog(type, title, defaultPath, filterPatterns, null, allowMultiple);
+    }
+
+    @Nullable
+    private static String[] awaitDialog(int type, String title, String defaultPath,
+                                        String[] filterPatterns, String filterDescription,
+                                        boolean allowMultiple) {
         Activity host = getHostActivity();
         if (host == null) {
             Log.w(TAG, "No host activity for file dialog");
             return null;
         }
-        String[][] resultBox = new String[1][];
-        CountDownLatch latch = new CountDownLatch(1);
-        Tools.runOnUiThread(() -> {
-            try {
-                if (host.isFinishing()) throw new IllegalStateException("Host activity is finishing");
-                BuiltinFileDialog.show(host, type, title, defaultPath, filterPatterns,
-                        allowMultiple, paths -> {
-                            resultBox[0] = paths;
-                            latch.countDown();
-                        });
-            } catch (Throwable t) {
-                Log.e(TAG, "Failed to show file dialog", t);
-                latch.countDown();
-            }
-        });
-        awaitLatch(latch);
-        return resultBox[0];
+        if (!sDialogRequestActive.compareAndSet(false, true)) {
+            Log.w(TAG, "Ignoring overlapping file-dialog request");
+            return null;
+        }
+        Log.i(TAG, "Opening built-in file dialog, type=" + type);
+        try {
+            String[][] resultBox = new String[1][];
+            CountDownLatch latch = new CountDownLatch(1);
+            Tools.runOnUiThread(() -> {
+                try {
+                    if (host.isFinishing()) throw new IllegalStateException("Host activity is finishing");
+                    BuiltinFileDialog.show(host, type, title, defaultPath, filterPatterns,
+                            filterDescription, allowMultiple, paths -> {
+                                resultBox[0] = paths;
+                                latch.countDown();
+                            });
+                } catch (Throwable t) {
+                    Log.e(TAG, "Failed to show file dialog", t);
+                    latch.countDown();
+                }
+            });
+            awaitLatch(latch);
+            return resultBox[0];
+        } finally {
+            sDialogRequestActive.set(false);
+        }
     }
 
     private static void awaitLatch(CountDownLatch latch) {
@@ -271,7 +317,33 @@ public class FileDialogBridge {
         }
         builder.setCancelable(true);
         builder.setOnCancelListener(d -> finishMessageBox(MESSAGE_CANCEL, result, latch));
-        builder.show();
+        int defaultWhich;
+        switch (type) {
+            case "okcancel":
+            case "yesno":
+            case "retrycancel":
+                defaultWhich = defaultButton == 0
+                        ? DialogInterface.BUTTON_NEGATIVE : DialogInterface.BUTTON_POSITIVE;
+                break;
+            case "yesnocancel":
+                defaultWhich = defaultButton == 0
+                        ? DialogInterface.BUTTON_NEUTRAL
+                        : defaultButton == 2
+                        ? DialogInterface.BUTTON_NEGATIVE : DialogInterface.BUTTON_POSITIVE;
+                break;
+            default:
+                defaultWhich = DialogInterface.BUTTON_POSITIVE;
+                break;
+        }
+        AlertDialog dialog = builder.create();
+        dialog.setOnShowListener(d -> {
+            Button button = dialog.getButton(defaultWhich);
+            if (button != null) {
+                button.setFocusableInTouchMode(true);
+                button.requestFocus();
+            }
+        });
+        dialog.show();
     }
 
     private static void finishMessageBox(int value, int[] result, CountDownLatch latch) {

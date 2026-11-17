@@ -416,29 +416,58 @@ public class GameRunner {
                 while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
             }
             Map<String, byte[]> bridgeClasses = readBridgeClasses(bridgeJar);
+            if (!bridgeClasses.containsKey("org/lwjgl/util/tinyfd/TinyFileDialogs.class")) {
+                throw new IOException("Bridge asset is missing TinyFileDialogs.class");
+            }
             File[] result = new File[classpath.length];
             boolean patched = false;
+            boolean tinyfdBridgeInjected = false;
+            boolean nfdBridgeInjected = false;
             for (int i = 0; i < classpath.length; i++) {
                 File entry = classpath[i];
                 String name = entry.getName().toLowerCase();
-                if (name.contains("tinyfd") || containsClass(entry,
-                        "org/lwjgl/util/tinyfd/TinyFileDialogs.class")) {
+                boolean containsTinyfd = containsClass(entry,
+                        "org/lwjgl/util/tinyfd/TinyFileDialogs.class");
+                if (name.contains("tinyfd") || containsTinyfd) {
                     result[i] = patchDialogJar(bridgeDir, entry, bridgeClasses,
                             "org/lwjgl/util/tinyfd/", DIALOG_BRIDGE_TINYFD_CLASSES);
+                    tinyfdBridgeInjected |= result[i] != entry;
+                    if (containsTinyfd && result[i] == entry) {
+                        Log.e("GameRunner", "Failed to inject the TinyFD file-dialog bridge into "
+                                + entry.getName());
+                    }
                     patched |= result[i] != entry;
                 } else if (name.contains("-nfd") || containsClass(entry,
                         "org/lwjgl/util/nfd/NativeFileDialog.class")) {
                     result[i] = patchDialogJar(bridgeDir, entry, bridgeClasses, "org/lwjgl/util/nfd/", DIALOG_BRIDGE_NFD_CLASSES);
+                    nfdBridgeInjected |= result[i] != entry;
                     patched |= result[i] != entry;
                 } else {
                     result[i] = entry;
                 }
             }
-            File nfdJar = writeBridgePackageJar(bridgeDir, "filedialog_nfd.jar",
-                    bridgeClasses, "org/lwjgl/util/nfd/");
-            if (nfdJar != null && !containsClassInClasspath(result, "org/lwjgl/util/nfd/NativeFileDialog.class")) {
-                result = java.util.Arrays.copyOf(result, result.length + 1);
-                result[result.length - 1] = nfdJar;
+            if (!tinyfdBridgeInjected) {
+                File tinyfdJar = writeBridgePackageJar(bridgeDir, "filedialog_tinyfd.jar",
+                        bridgeClasses, "org/lwjgl/util/tinyfd/");
+                if (tinyfdJar == null) {
+                    throw new IOException("Unable to create the TinyFD bridge jar");
+                }
+                File[] prioritized = new File[result.length + 1];
+                prioritized[0] = tinyfdJar;
+                System.arraycopy(result, 0, prioritized, 1, result.length);
+                result = prioritized;
+                patched = true;
+            }
+            if (!nfdBridgeInjected) {
+                File nfdJar = writeBridgePackageJar(bridgeDir, "filedialog_nfd.jar",
+                        bridgeClasses, "org/lwjgl/util/nfd/");
+                if (nfdJar == null) {
+                    throw new IOException("Unable to create the NFD bridge jar");
+                }
+                File[] prioritized = new File[result.length + 1];
+                prioritized[0] = nfdJar;
+                System.arraycopy(result, 0, prioritized, 1, result.length);
+                result = prioritized;
                 patched = true;
             }
             if (patched) {
@@ -453,12 +482,12 @@ public class GameRunner {
 
     /** Bridge classes replacing the NFD binding: the dialog class and its path set. */
     private static final String[] DIALOG_BRIDGE_NFD_CLASSES = {
-            "org/lwjgl/util/nfd/NativeFileDialog",
-            "org/lwjgl/util/nfd/NFDPathSet",
+            "NativeFileDialog",
+            "NFDPathSet",
     };
 
     private static final String[] DIALOG_BRIDGE_TINYFD_CLASSES = {
-            "org/lwjgl/util/tinyfd/TinyFileDialogs",
+            "TinyFileDialogs",
     };
 
     private static boolean containsClass(File archive, String className) {
