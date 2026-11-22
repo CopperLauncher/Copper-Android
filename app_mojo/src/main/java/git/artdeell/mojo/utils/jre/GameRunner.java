@@ -319,15 +319,13 @@ public class GameRunner {
         versionInfo.logging = null;
 
         File versionSpecificNativesDir = new File(Tools.DIR_CACHE, "natives/"+versionId);
-        String libraryPath = Tools.NATIVE_LIB_DIR;
+        String libraryPath = Tools.NATIVE_LIB_DIR+additionalNativesDir;
         if(versionSpecificNativesDir.exists()) {
             String dirPath = versionSpecificNativesDir.getAbsolutePath();
             libraryPath = dirPath+":"+libraryPath;
             javaArgList.add("-Djna.boot.library.path="+dirPath);
             // Sometimes, the game can extract natives itself onto this path
             javaArgList.add("-Dorg.lwjgl.librarypath="+dirPath);
-        } else {
-            javaArgList.add("-Djava.library.path="+Tools.NATIVE_LIB_DIR+additionalNativesDir);
         }
         // On Java 8, System.loadLibrary("lwjgl_tinyfd") refuses to call the
         // NativeLibraries.load hook unless a file named liblwjgl_tinyfd.so is
