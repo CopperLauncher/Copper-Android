@@ -168,9 +168,6 @@
     <string name="file_manager_select_copy_destination">Choose where to copy</string>
     <string name="file_manager_open_item">Open</string>
     <string name="file_manager_open_folder">Open folder</string>
-    <string name="file_manager_system_picker">Open Android file picker</string>
-    <string name="file_manager_system_failed">Couldn\'t open the Android file picker</string>
-    <string name="file_manager_system_folder_unsupported">That folder can\'t be used directly. Pick one from internal storage or an SD card.</string>
     <string name="file_manager_root_downloads">Downloads</string>
     <string name="file_manager_root_documents">Documents</string>
     <string name="file_manager_root_pictures">Pictures</string>
