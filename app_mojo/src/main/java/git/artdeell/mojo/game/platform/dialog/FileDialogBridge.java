@@ -150,6 +150,10 @@ public class FileDialogBridge {
                                  String iconType, int defaultButton) {
         Activity host = getHostActivity();
         if (host == null) return MESSAGE_CANCEL;
+        if (isOnMainThread()) {
+            Log.w(TAG, "messageBox called on the main thread, returning cancel");
+            return MESSAGE_CANCEL;
+        }
         int[] result = new int[]{MESSAGE_CANCEL};
         CountDownLatch latch = new CountDownLatch(1);
         Tools.runOnUiThread(() -> {
@@ -168,6 +172,10 @@ public class FileDialogBridge {
     public static String inputBox(String title, String message, String defaultInput, boolean password) {
         Activity host = getHostActivity();
         if (host == null) return null;
+        if (isOnMainThread()) {
+            Log.w(TAG, "inputBox called on the main thread, returning cancel");
+            return null;
+        }
         String[] result = new String[1];
         CountDownLatch latch = new CountDownLatch(1);
         Tools.runOnUiThread(() -> {
@@ -186,6 +194,10 @@ public class FileDialogBridge {
     public static String colorPicker(String title, String defaultHex) {
         Activity host = getHostActivity();
         if (host == null) return null;
+        if (isOnMainThread()) {
+            Log.w(TAG, "colorPicker called on the main thread, returning cancel");
+            return null;
+        }
         String[] result = new String[1];
         CountDownLatch latch = new CountDownLatch(1);
         Tools.runOnUiThread(() -> {
@@ -242,6 +254,11 @@ public class FileDialogBridge {
             Log.w(TAG, "Ignoring overlapping file-dialog request");
             return null;
         }
+        if (isOnMainThread()) {
+            sDialogRequestActive.set(false);
+            Log.w(TAG, "File dialog requested on the main thread, returning cancel");
+            return null;
+        }
         Log.i(TAG, "Opening built-in file dialog, type=" + type);
         try {
             String[][] resultBox = new String[1][];
@@ -276,6 +293,15 @@ public class FileDialogBridge {
 
     private static Activity getHostActivity() {
         return sHostActivity != null ? sHostActivity.get() : null;
+    }
+
+    /**
+     * Blocking dialogs must never be awaited on the main thread: the UI runnable
+     * would never run and the latch would never count down, wedging the request
+     * flag and every later dialog. Callers on the main thread get a cancel result.
+     */
+    private static boolean isOnMainThread() {
+        return android.os.Looper.myLooper() == android.os.Looper.getMainLooper();
     }
 
     private static String joinPaths(String[] paths) {

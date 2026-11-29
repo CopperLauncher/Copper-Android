@@ -1,5 +1,6 @@
 package org.lwjgl.util.tinyfd;
 
+import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
@@ -9,7 +10,14 @@ import java.util.Map;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryUtil;
 
-/** LWJGL TinyFD API routed to the launcher's Android file manager. */
+/**
+ * LWJGL TinyFD API routed to the launcher's Android file manager.
+ *
+ * The class keeps the exact public API of LWJGL's TinyFileDialogs binding, but
+ * every dialog is served by the launcher's FileDialogBridge directly from Java.
+ * No native tinyfd library is loaded, so the game never depends on the desktop
+ * tinyfiledialogs backend or on JNI symbol resolution for this class.
+ */
 public class TinyFileDialogs {
     public static final String
             tinyfd_version = "tinyfd_version",
@@ -27,6 +35,18 @@ public class TinyFileDialogs {
     private static final Map<String, Integer> globalInts =
             Collections.synchronizedMap(new HashMap<>());
 
+    // Handles into git.artdeell.mojo.game.platform.dialog.FileDialogBridge, resolved
+    // reflectively because this jar is compiled standalone, without app classes.
+    private static Method bridgeOpenFileDialog;
+    private static Method bridgeSaveFileDialog;
+    private static Method bridgeSelectFolderDialog;
+    private static Method bridgeMessageBox;
+    private static Method bridgeInputBox;
+    private static Method bridgeNotifyPopup;
+    private static Method bridgeColorPicker;
+    private static Method bridgeBeep;
+    private static boolean bridgeReady;
+
     static {
         globalChars.put(tinyfd_version, "3.22.1");
         globalChars.put(tinyfd_needs, "Android built-in dialogs");
@@ -37,10 +57,50 @@ public class TinyFileDialogs {
         globalInts.put(tinyfd_forceConsole, 0);
         globalInts.put(tinyfd_assumeGraphicDisplay, 1);
         globalInts.put(tinyfd_winUtf8, 1);
+        bridgeReady = initBridge();
+    }
+
+    private static boolean initBridge() {
+        Class<?> bridge = null;
+        String bridgeClass = "git.artdeell.mojo.game.platform.dialog.FileDialogBridge";
+        ClassLoader[] loaders = {
+                TinyFileDialogs.class.getClassLoader(),
+                Thread.currentThread().getContextClassLoader(),
+                ClassLoader.getSystemClassLoader()
+        };
+        for (ClassLoader loader : loaders) {
+            if (loader == null) continue;
+            try {
+                bridge = Class.forName(bridgeClass, true, loader);
+                break;
+            } catch (Throwable ignored) {
+            }
+        }
+        if (bridge == null) {
+            try {
+                bridge = Class.forName(bridgeClass);
+            } catch (Throwable t) {
+                System.err.println("[TinyFileDialogs] Launcher file dialog bridge is unavailable: " + t);
+                return false;
+            }
+        }
         try {
-            System.loadLibrary("mojort");
+            bridgeOpenFileDialog = bridge.getMethod("openFileDialog", String.class, String.class,
+                    String[].class, String.class, boolean.class);
+            bridgeSaveFileDialog = bridge.getMethod("saveFileDialog", String.class, String.class,
+                    String[].class, String.class);
+            bridgeSelectFolderDialog = bridge.getMethod("selectFolderDialog", String.class, String.class);
+            bridgeMessageBox = bridge.getMethod("messageBox", String.class, String.class, String.class,
+                    String.class, int.class);
+            bridgeInputBox = bridge.getMethod("inputBox", String.class, String.class, String.class,
+                    boolean.class);
+            bridgeNotifyPopup = bridge.getMethod("notifyPopup", String.class, String.class, String.class);
+            bridgeColorPicker = bridge.getMethod("colorPicker", String.class, String.class);
+            bridgeBeep = bridge.getMethod("beep");
+            return true;
         } catch (Throwable t) {
-            System.err.println("[TinyFileDialogs] Launcher JNI bridge is already loaded: " + t);
+            System.err.println("[TinyFileDialogs] Launcher file dialog bridge is unavailable: " + t);
+            return false;
         }
     }
 
@@ -75,7 +135,12 @@ public class TinyFileDialogs {
     }
 
     public static void tinyfd_beep() {
-        bridgeBeep();
+        if (bridgeReady) {
+            try {
+                bridgeBeep.invoke(null);
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     public static int tinyfd_notifyPopup(ByteBuffer title, ByteBuffer message, ByteBuffer iconType) {
@@ -87,25 +152,25 @@ public class TinyFileDialogs {
     }
 
     public static boolean tinyfd_messageBox(ByteBuffer title, ByteBuffer message, ByteBuffer dialogType,
-                                            ByteBuffer iconType, boolean defaultButton) {
+                                             ByteBuffer iconType, boolean defaultButton) {
         return messageBox(bufferToString(title), bufferToString(message), bufferToString(dialogType),
                 bufferToString(iconType), defaultButton ? 1 : 0) == 1;
     }
 
     public static boolean tinyfd_messageBox(CharSequence title, CharSequence message, CharSequence dialogType,
-                                            CharSequence iconType, boolean defaultButton) {
+                                             CharSequence iconType, boolean defaultButton) {
         return messageBox(toString(title), toString(message), toString(dialogType),
                 toString(iconType), defaultButton ? 1 : 0) == 1;
     }
 
     public static int tinyfd_messageBox(ByteBuffer title, ByteBuffer message, ByteBuffer dialogType,
-                                        ByteBuffer iconType, int defaultButton) {
+                                         ByteBuffer iconType, int defaultButton) {
         return messageBox(bufferToString(title), bufferToString(message), bufferToString(dialogType),
                 bufferToString(iconType), defaultButton);
     }
 
     public static int tinyfd_messageBox(CharSequence title, CharSequence message, CharSequence dialogType,
-                                        CharSequence iconType, int defaultButton) {
+                                         CharSequence iconType, int defaultButton) {
         return messageBox(toString(title), toString(message), toString(dialogType),
                 toString(iconType), defaultButton);
     }
@@ -116,8 +181,13 @@ public class TinyFileDialogs {
             replyToQuery();
             return 1;
         }
-        int result = bridgeMessageBox(title, message, dialogType, iconType, defaultButton);
-        return result;
+        if (!bridgeReady) return 0;
+        try {
+            Object result = bridgeMessageBox.invoke(null, title, message, dialogType, iconType, defaultButton);
+            return result instanceof Integer ? (Integer) result : 0;
+        } catch (Throwable t) {
+            return 0;
+        }
     }
 
     public static String tinyfd_inputBox(ByteBuffer title, ByteBuffer message, ByteBuffer defaultInput) {
@@ -133,8 +203,13 @@ public class TinyFileDialogs {
             replyToQuery();
             return "android";
         }
-        String result = bridgeInputBox(title, message, defaultInput, defaultInput == null);
-        return result;
+        if (!bridgeReady) return null;
+        try {
+            // A null default input means a password box in tinyfd terms.
+            return (String) bridgeInputBox.invoke(null, title, message, defaultInput, defaultInput == null);
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     public static String tinyfd_saveFileDialog(ByteBuffer title, ByteBuffer defaultPath,
@@ -154,8 +229,13 @@ public class TinyFileDialogs {
             replyToQuery();
             return "android";
         }
-        String result = bridgeSaveFileDialog(title, defaultPath, patternsToStrings(filterPatterns), filterDescription);
-        return result;
+        if (!bridgeReady) return null;
+        try {
+            return (String) bridgeSaveFileDialog.invoke(null, title, defaultPath,
+                    patternsToStrings(filterPatterns), filterDescription);
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     public static String tinyfd_openFileDialog(ByteBuffer title, ByteBuffer defaultPath,
@@ -178,9 +258,14 @@ public class TinyFileDialogs {
             replyToQuery();
             return "android";
         }
-        String result = bridgeOpenFileDialog(title, defaultPath, patternsToStrings(filterPatterns),
-                filterDescription, allowMultiple);
-        return result;
+        if (!bridgeReady) return null;
+        try {
+            // FileDialogBridge joins multiple picks with '|', the tinyfd separator.
+            return (String) bridgeOpenFileDialog.invoke(null, title, defaultPath,
+                    patternsToStrings(filterPatterns), filterDescription, allowMultiple);
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     public static String tinyfd_selectFolderDialog(ByteBuffer title, ByteBuffer defaultPath) {
@@ -196,8 +281,12 @@ public class TinyFileDialogs {
             replyToQuery();
             return "android";
         }
-        String result = bridgeSelectFolderDialog(title, defaultPath);
-        return result;
+        if (!bridgeReady) return null;
+        try {
+            return (String) bridgeSelectFolderDialog.invoke(null, title, defaultPath);
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     public static String tinyfd_colorChooser(ByteBuffer title, ByteBuffer defaultHex,
@@ -235,14 +324,20 @@ public class TinyFileDialogs {
         }
         String initialHex = parsed
                 ? defaultHex : String.format("#%02X%02X%02X", r, g, b);
-        String result = bridgeColorChooser(title, initialHex);
+        if (!bridgeReady) return null;
+        String result;
+        try {
+            result = (String) bridgeColorPicker.invoke(null, title, initialHex);
+        } catch (Throwable t) {
+            return null;
+        }
         if (result == null) return null;
         if (result.length() == 7 && result.charAt(0) == '#') {
             try {
                 r = Integer.parseInt(result.substring(1, 3), 16);
                 g = Integer.parseInt(result.substring(3, 5), 16);
                 b = Integer.parseInt(result.substring(5, 7), 16);
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException e) {
                 return null;
             }
         } else {
@@ -268,7 +363,12 @@ public class TinyFileDialogs {
             replyToQuery();
             return 1;
         }
-        bridgeNotifyPopup(title, message, iconType);
+        if (bridgeReady) {
+            try {
+                bridgeNotifyPopup.invoke(null, title, message, iconType);
+            } catch (Throwable ignored) {
+            }
+        }
         return 1;
     }
 
@@ -290,19 +390,6 @@ public class TinyFileDialogs {
         }
         return result;
     }
-
-    private static native String bridgeOpenFileDialog(String title, String defaultPath, String[] patterns,
-                                                      String filterDescription, boolean allowMultiple);
-    private static native String bridgeSaveFileDialog(String title, String defaultPath, String[] patterns,
-                                                      String filterDescription);
-    private static native String bridgeSelectFolderDialog(String title, String defaultPath);
-    private static native String bridgeColorChooser(String title, String defaultHex);
-    private static native int bridgeMessageBox(String title, String message, String dialogType,
-                                               String iconType, int defaultButton);
-    private static native String bridgeInputBox(String title, String message, String defaultInput,
-                                                boolean password);
-    private static native void bridgeNotifyPopup(String title, String message, String iconType);
-    private static native void bridgeBeep();
 
     private static String toString(CharSequence value) {
         return value != null ? value.toString() : null;
