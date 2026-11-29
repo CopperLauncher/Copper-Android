@@ -663,8 +663,16 @@ public class ModsSearchFragment extends Fragment implements ModItemAdapter.Searc
             final File targetFile = new File(modsDir, fileName);
             final String installedInto = mFilters.contentType == ContentType.DATAPACK ? currentWorld() : null;
 
-            // Each download is a task of its own so several of them can run at the same time
-            final ContentDownloadManager.Task mainTask = ContentDownloadManager.start(fileName);
+            // Each download is a task of its own so several of them can run at the same time.
+            // Starting the same file again would download it twice, so bail out instead.
+            final ContentDownloadManager.Task mainTask = ContentDownloadManager.startOnce(fileName);
+            if (mainTask == null) {
+                Tools.runOnUiThread(() ->
+                        Toast.makeText(context, context.getString(
+                                R.string.content_download_already_running, fileName),
+                                Toast.LENGTH_SHORT).show());
+                return;
+            }
             ContentDownloadManager.run(() -> {
                 try {
                     // Download main mod
@@ -946,7 +954,14 @@ public class ModsSearchFragment extends Fragment implements ModItemAdapter.Searc
             final File savesDir = WorldUtils.getSavesDirectory();
             final File tempZip = new File(Tools.DIR_CACHE, "world_download_" + System.nanoTime() + ".zip");
 
-            final ContentDownloadManager.Task task = ContentDownloadManager.start(title);
+            final ContentDownloadManager.Task task = ContentDownloadManager.startOnce(title);
+            if (task == null) {
+                Tools.runOnUiThread(() ->
+                        Toast.makeText(context, context.getString(
+                                R.string.content_download_already_running, title),
+                                Toast.LENGTH_SHORT).show());
+                return;
+            }
             ContentDownloadManager.run(() -> {
                 try {
                     DownloadUtils.downloadFileTracked(url, tempZip, task::update);

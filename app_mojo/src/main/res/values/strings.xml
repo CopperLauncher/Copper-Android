@@ -1046,6 +1046,7 @@
     <string name="content_downloads_speed">%s/s</string>
     <string name="content_downloads_empty">Nothing is downloading</string>
     <string name="content_downloads_waiting">Waiting for a free slot</string>
+    <string name="content_download_already_running">%1$s is already downloading</string>
     <string name="content_downloads_extracting">Extracting</string>
     <string name="content_downloads_size">%1$s of %2$s</string>
     <string name="content_downloads_size_unknown">%s</string>

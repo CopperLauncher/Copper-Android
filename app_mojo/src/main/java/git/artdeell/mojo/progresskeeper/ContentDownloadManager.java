@@ -117,13 +117,17 @@ public final class ContentDownloadManager {
 
     private ContentDownloadManager() {}
 
-    /** Registers a task that shows as waiting until it reports progress */
-    @NonNull
-    public static Task start(@NonNull String title) {
-        Task task = new Task(sIds.incrementAndGet(), title);
-        sTasks.add(task);
-        notifyChanged(true);
-        return task;
+    /** Registers a task that shows as waiting until it reports progress.
+     *  @return the new task, or null when a task with the same title is already queued or running */
+    @Nullable
+    public static Task startOnce(@NonNull String title) {
+        synchronized (sTasks) {
+            if (findByTitle(title) != null) return null;
+            Task task = new Task(sIds.incrementAndGet(), title);
+            sTasks.add(task);
+            notifyChanged(true);
+            return task;
+        }
     }
 
     /** Runs the work on one of the download threads, the ones above the limit wait their turn */
@@ -131,9 +135,11 @@ public final class ContentDownloadManager {
         sExecutor.execute(work);
     }
 
-    /** Downloads a file as a task of its own, the task ends when the download does */
+    /** Downloads a file as a task of its own, the task ends when the download does.
+     *  Does nothing when the same title is already queued or running. */
     public static void download(@NonNull String title, @NonNull String url, @NonNull java.io.File target) throws java.io.IOException {
-        Task task = start(title);
+        Task task = startOnce(title);
+        if (task == null) return;
         try {
             DownloadUtils.downloadFileTracked(url, target, task::update);
         } finally {
@@ -225,6 +231,13 @@ public final class ContentDownloadManager {
     @Nullable
     public static Task find(long id) {
         for (Task task : sTasks) if (task.id == id) return task;
+        return null;
+    }
+
+    /** @return the task already tracking this title, null when none is */
+    @Nullable
+    public static Task findByTitle(@NonNull String title) {
+        for (Task task : sTasks) if (task.title.equals(title)) return task;
         return null;
     }
 }
