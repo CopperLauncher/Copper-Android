@@ -8,7 +8,6 @@ import static git.artdeell.mojo.prefs.LauncherPreferences.PREF_ENABLE_GYRO;
 import static git.artdeell.mojo.prefs.LauncherPreferences.PREF_SUSTAINED_PERFORMANCE;
 import static git.artdeell.mojo.prefs.LauncherPreferences.PREF_USE_ALTERNATE_SURFACE;
 import static git.artdeell.mojo.prefs.LauncherPreferences.PREF_VIRTUAL_MOUSE_START;
-import static git.artdeell.mojo.prefs.LauncherPreferences.PREF_ZINK_PREFER_SYSTEM_DRIVER;
 
 import android.app.Activity;
 import androidx.appcompat.app.AlertDialog;
@@ -48,6 +47,7 @@ import com.kdt.LoggerView;
 import git.artdeell.mojo.BaseActivity;
 import git.artdeell.mojo.CallbackBridge;
 import git.artdeell.mojo.game.renderer.GameRenderer;
+import git.artdeell.mojo.vulkan.DriverManager;
 import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.KeycodeUtils;
 import git.artdeell.mojo.Logger;
@@ -131,7 +131,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         }
         mGameRenderer = new GameRenderer(this, instance.getLaunchRenderer());
 
-        if(!PREF_ZINK_PREFER_SYSTEM_DRIVER) {
+        if(!DriverManager.isSystemDriverPreferred()) {
             mGameRenderer.overrideVulkanDriver();
         }
 

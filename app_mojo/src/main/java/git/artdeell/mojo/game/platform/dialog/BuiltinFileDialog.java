@@ -6,22 +6,15 @@ import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
-import android.provider.DocumentsContract;
-import android.provider.OpenableColumns;
 import android.text.InputType;
 import android.view.KeyEvent;
 import android.widget.SeekBar;
-import androidx.activity.ComponentActivity;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.kdt.mcgui.ExpressiveLoadingView;
-import java.util.concurrent.atomic.AtomicReference;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.ColorStateList;
@@ -51,7 +44,6 @@ import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.os.SystemClock;
 import android.view.inputmethod.EditorInfo;
 
 import androidx.annotation.NonNull;
@@ -638,7 +630,6 @@ public final class BuiltinFileDialog {
         state.filterButton = content.findViewById(R.id.file_manager_filter);
         state.selectAllButton = content.findViewById(R.id.file_manager_select_all);
         state.searchInput = content.findViewById(R.id.file_manager_search);
-        state.systemButton = content.findViewById(R.id.file_manager_system);
         state.pathView.setOnClickListener(v -> promptPath(host, state));
         state.searchInput.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) {
@@ -665,7 +656,6 @@ public final class BuiltinFileDialog {
             @Override public void afterTextChanged(Editable s) {}
         });
         state.sortButton.setOnClickListener(v -> showSortMenu(host, state));
-        state.systemButton.setOnClickListener(v -> openSystemPicker(host, state));
         state.upButton.setOnClickListener(v -> navigateUp(host, state));
         state.refreshButton.setOnClickListener(v -> refreshCurrentDirectory(host, state));
         state.newFolderButton.setOnClickListener(v -> promptNewFolder(host, state));
@@ -1146,9 +1136,6 @@ public final class BuiltinFileDialog {
         boolean hasFilter = state.type != FileDialogBridge.DIALOG_OPEN_FOLDER
                 && !state.filterPatterns.isEmpty();
         state.filterButton.setVisibility(hasFilter ? View.VISIBLE : View.GONE);
-        state.systemButton.setVisibility(state.type == FileDialogBridge.DIALOG_OPEN_FILE
-                || state.type == DIALOG_IMPORT_FILES
-                || state.type == FileDialogBridge.DIALOG_OPEN_FOLDER ? View.VISIBLE : View.GONE);
         state.filterButton.setCheckable(true);
         state.filterButton.setChecked(state.filterEnabled);
         state.filterButton.setContentDescription(host.getString(state.filterEnabled
@@ -1588,136 +1575,6 @@ public final class BuiltinFileDialog {
             });
         });
     }
-
-    // region Android system file picker
-
-    /**
-     * Opens the stock Android document picker as a fallback. Picked documents are copied into the
-     * cache because the callers need real paths; folders only work when the tree maps to a path.
-     */
-    private static void openSystemPicker(Activity host, State state) {
-        if (!(host instanceof ComponentActivity)) {
-            Toast.makeText(host, R.string.file_manager_system_failed, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        boolean folder = state.type == FileDialogBridge.DIALOG_OPEN_FOLDER;
-        Intent intent;
-        if (folder) {
-            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        } else {
-            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
-            intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, state.allowMultiple);
-        }
-        AtomicReference<ActivityResultLauncher<Intent>> launcher = new AtomicReference<>();
-        launcher.set(((ComponentActivity) host).getActivityResultRegistry().register(
-                "builtin_file_dialog_system_" + SystemClock.elapsedRealtime(),
-                new ActivityResultContracts.StartActivityForResult(), result -> {
-                    launcher.get().unregister();
-                    Intent data = result.getData();
-                    if (result.getResultCode() != Activity.RESULT_OK || data == null) return;
-                    if (state.dialog == null || !state.dialog.isShowing()) return;
-                    if (folder) {
-                        useSystemFolder(host, state, data.getData());
-                    } else {
-                        copySystemFiles(host, state, data);
-                    }
-                }));
-        try {
-            launcher.get().launch(intent);
-        } catch (ActivityNotFoundException e) {
-            launcher.get().unregister();
-            Log.e(TAG, "No document picker available", e);
-            Toast.makeText(host, R.string.file_manager_system_failed, Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private static void useSystemFolder(Activity host, State state, @Nullable Uri tree) {
-        File directory = tree != null ? treeToFile(tree) : null;
-        if (directory == null || !directory.isDirectory() || !directory.canRead()) {
-            Toast.makeText(host, R.string.file_manager_system_folder_unsupported,
-                    Toast.LENGTH_LONG).show();
-            return;
-        }
-        state.finish.onResult(new String[]{directory.getAbsolutePath()});
-    }
-
-    @Nullable
-    private static File treeToFile(Uri tree) {
-        try {
-            String id = DocumentsContract.getTreeDocumentId(tree);
-            int colon = id.indexOf(':');
-            if (colon < 0) return null;
-            String volume = id.substring(0, colon);
-            String relative = id.substring(colon + 1);
-            File base = "primary".equalsIgnoreCase(volume)
-                    ? android.os.Environment.getExternalStorageDirectory()
-                    : new File("/storage/" + volume);
-            return relative.isEmpty() ? base : new File(base, relative);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
-
-    private static void copySystemFiles(Activity host, State state, Intent data) {
-        List<Uri> uris = new ArrayList<>();
-        if (data.getClipData() != null) {
-            for (int i = 0; i < data.getClipData().getItemCount(); i++) {
-                Uri uri = data.getClipData().getItemAt(i).getUri();
-                if (uri != null) uris.add(uri);
-            }
-        } else if (data.getData() != null) {
-            uris.add(data.getData());
-        }
-        if (uris.isEmpty()) return;
-        Dialog progress = showProgress(host, R.string.file_manager_import_title);
-        FILE_OPERATIONS.execute(() -> {
-            List<String> paths = new ArrayList<>();
-            File directory = new File(host.getCacheDir(), "file_dialog/" + System.nanoTime());
-            for (Uri uri : uris) {
-                try {
-                    if (!directory.isDirectory() && !directory.mkdirs()) {
-                        throw new IOException("Unable to create " + directory);
-                    }
-                    File target = new File(directory, systemDisplayName(host, uri));
-                    try (InputStream input = host.getContentResolver().openInputStream(uri);
-                         FileOutputStream output = new FileOutputStream(target)) {
-                        if (input == null) throw new IOException("Unable to open " + uri);
-                        byte[] buffer = new byte[32 * 1024];
-                        int count;
-                        while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-                    }
-                    paths.add(target.getAbsolutePath());
-                } catch (IOException | SecurityException e) {
-                    Log.e(TAG, "Unable to copy picked document " + uri, e);
-                }
-            }
-            host.runOnUiThread(() -> {
-                progress.dismiss();
-                if (paths.isEmpty()) {
-                    Toast.makeText(host, R.string.file_manager_system_failed,
-                            Toast.LENGTH_LONG).show();
-                } else if (state.dialog != null && state.dialog.isShowing()) {
-                    state.finish.onResult(paths.toArray(new String[0]));
-                }
-            });
-        });
-    }
-
-    private static String systemDisplayName(Activity host, Uri uri) {
-        String name = null;
-        try (Cursor cursor = host.getContentResolver().query(uri,
-                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
-        } catch (RuntimeException e) {
-            Log.w(TAG, "Unable to read the picked document's name", e);
-        }
-        if (name == null || !isValidEntryName(name.trim())) name = "picked_file";
-        return name.trim();
-    }
-
-    // endregion
 
     private static boolean isInside(File source, File destination) {
         try {
@@ -2253,7 +2110,6 @@ public final class BuiltinFileDialog {
         MaterialButton newFolderButton;
         MaterialButton filterButton;
         MaterialButton selectAllButton;
-        MaterialButton systemButton;
         View emptyContainer;
         View emptyLoader;
         TextView emptyView;
