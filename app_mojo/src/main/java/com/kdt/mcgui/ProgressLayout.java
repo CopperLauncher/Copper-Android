@@ -41,7 +41,6 @@ public class ProgressLayout extends ConstraintLayout implements View.OnClickList
     public static final String INSTANCE_INSTALL = "instance_install";
     public static final String DATA_MIGRATION = "data_migration";
     public static final String DRIVER_INSTALL = "driver_install";
-    public static final String APP_UPDATE = "app_update";
     /** Summary of the content downloads that run at the same time, see ContentDownloadManager */
     public static final String DOWNLOAD_CONTENT = "download_content";
 

@@ -30,8 +30,6 @@ public final class HomeTileStore {
     private static final int FORMAT_VERSION = 3;
     private static final String PREF_KEY = "home_tiles_v2";
     private static final String PREF_SIDEBAR_KEY = "sidebar_tiles_v1";
-    /** Set once a saved layout got its news tile, so a tile the user removed stays removed */
-    private static final String PREF_NEWS_MIGRATED = "home_news_tile_migrated";
     /** Left over from the version where the sidebar buttons were only reordered */
     private static final String PREF_OLD_SIDEBAR_ORDER = "sidebar_order_v1";
 
@@ -53,24 +51,7 @@ public final class HomeTileStore {
     @NonNull
     public static List<HomeTile> load(@NonNull Context context) {
         List<HomeTile> loaded = read(context, PREF_KEY, COLUMNS);
-        if (loaded == null) return defaults();
-        // Layouts saved before the news tile existed get one below the other tiles, once
-        android.content.SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        if (!prefs.getBoolean(PREF_NEWS_MIGRATED, false)) {
-            prefs.edit().putBoolean(PREF_NEWS_MIGRATED, true).apply();
-            addNewsTile(loaded);
-        }
-        return loaded;
-    }
-
-    /** Appends a news tile below the others, the board moves it to a free place when needed */
-    private static void addNewsTile(@NonNull List<HomeTile> tiles) {
-        for (HomeTile tile : tiles) {
-            if (HomeTileType.NEWS.name().equals(tile.type)) return;
-        }
-        int bottom = 0;
-        for (HomeTile tile : tiles) bottom = Math.max(bottom, tile.y + tile.h);
-        tiles.add(new HomeTile(HomeTileType.NEWS, 0, bottom, COLUMNS, 2));
+        return loaded != null ? loaded : defaults();
     }
 
     @NonNull
@@ -104,19 +85,17 @@ public final class HomeTileStore {
     /** Back to the default tiles on both sides */
     public static void reset(@NonNull Context context) {
         PreferenceManager.getDefaultSharedPreferences(context).edit()
-                .remove(PREF_KEY).remove(PREF_SIDEBAR_KEY).remove(PREF_OLD_SIDEBAR_ORDER)
-                .remove(PREF_NEWS_MIGRATED).apply();
+                .remove(PREF_KEY).remove(PREF_SIDEBAR_KEY).remove(PREF_OLD_SIDEBAR_ORDER).apply();
     }
 
     // ─── Defaults ────────────────────────────────────────────────────────────
 
-    /** Wiki and Discord on top, the Minecraft news below them */
+    /** Wiki and Discord, small like the two buttons the home screen had before it had tiles */
     @NonNull
     public static List<HomeTile> defaults() {
         List<HomeTile> tiles = new ArrayList<>();
         tiles.add(new HomeTile(HomeTileType.WIKI, 0, 0, COLUMNS / 2, 1));
         tiles.add(new HomeTile(HomeTileType.DISCORD, COLUMNS / 2, 0, COLUMNS / 2, 1));
-        tiles.add(new HomeTile(HomeTileType.NEWS, 0, 1, COLUMNS, 2));
         return tiles;
     }
 

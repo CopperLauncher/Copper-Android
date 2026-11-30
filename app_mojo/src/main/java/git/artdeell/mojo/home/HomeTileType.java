@@ -10,7 +10,6 @@ import git.artdeell.mojo.R;
 public enum HomeTileType {
     WIKI(R.string.mcl_tab_wiki, R.drawable.ic_px_book, 4, 1, false, true),
     DISCORD(R.string.mcl_button_social_media, R.drawable.ic_social_media, 4, 1, false, true),
-    NEWS(R.string.home_tile_news, R.drawable.ic_px_news, HomeTileStore.COLUMNS, 2, false, true),
     CONTROLLER_SETTINGS(R.string.home_tile_controller_settings, R.drawable.ic_px_gestures, 4, 1, false, true),
     CUSTOM_CONTROLS(R.string.mcl_option_customcontrol, R.drawable.ic_px_gamepad, 4, 1, false, true),
     BROWSE_CONTENT(R.string.mcl_button_mod_store, R.drawable.ic_px_search, 4, 1, false, true),

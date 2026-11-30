@@ -82,7 +82,6 @@ public class HomeTileBoard extends ViewGroup implements HomeTileView.Callbacks {
 
     private Map<String, Instance> mInstances;
     private String mSelectedKey;
-    private List<MinecraftNews.Article> mNews;
 
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mRect = new RectF();
@@ -241,7 +240,6 @@ public class HomeTileBoard extends ViewGroup implements HomeTileView.Callbacks {
         mViews.put(tile, view);
         addView(view);
         if (type == HomeTileType.INSTANCE && mInstances != null) applyInstance(tile, view);
-        if (type == HomeTileType.NEWS && mNews != null) view.setNews(mNews);
     }
 
     /** Gives the instance tiles their instance, selectedKey is used by the tiles that follow the selection */
@@ -257,15 +255,6 @@ public class HomeTileBoard extends ViewGroup implements HomeTileView.Callbacks {
     private void applyInstance(HomeTile tile, HomeTileView view) {
         String key = tile.instanceKey == null || tile.instanceKey.isEmpty() ? mSelectedKey : tile.instanceKey;
         view.setInstance(key == null || mInstances == null ? null : mInstances.get(key));
-    }
-
-    /** Gives the news tiles their articles */
-    public void setNewsData(@NonNull List<MinecraftNews.Article> articles) {
-        mNews = articles;
-        for (HomeTile tile : mTiles) {
-            HomeTileView view = mViews.get(tile);
-            if (view != null && HomeTileType.NEWS.name().equals(tile.type)) view.setNews(articles);
-        }
     }
 
     /**
