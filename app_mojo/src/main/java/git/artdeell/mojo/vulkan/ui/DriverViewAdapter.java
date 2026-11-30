@@ -7,6 +7,7 @@ import android.annotation.SuppressLint;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -46,7 +47,7 @@ public class DriverViewAdapter extends PackageAdapter<DriverViewAdapter.DriverVi
 
     @NonNull
     public DriverViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View recyclableView = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_package_selector,parent,false);
+        View recyclableView = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_driver_selector,parent,false);
         return new DriverViewHolder(recyclableView);
     }
     public void onBindViewHolder(@NonNull DriverViewHolder holder, int position) {
@@ -73,9 +74,11 @@ public class DriverViewAdapter extends PackageAdapter<DriverViewAdapter.DriverVi
     public class DriverViewHolder extends PackageAdapter.AbstractHolder<Driver> implements View.OnClickListener {
         Driver mCurrentDriver;
         int mCurrentPosition;
+        ImageView mIcon;
 
         public DriverViewHolder(View itemView) {
             super(itemView);
+            mIcon = itemView.findViewById(R.id.selector_view_icon);
             setupOnClickListeners();
         }
 
@@ -96,6 +99,7 @@ public class DriverViewAdapter extends PackageAdapter<DriverViewAdapter.DriverVi
             mCurrentDriver = driver;
             mCurrentPosition = pos;
             updateButtonsVisibility();
+            mIcon.setImageResource(R.drawable.ic_px_volcano);
             if(driver instanceof SystemDriver){
                 mNameTextView.setText(R.string.driver_system_name);
                 mExtraNameTextView.setText(R.string.driver_system_extra_name);
