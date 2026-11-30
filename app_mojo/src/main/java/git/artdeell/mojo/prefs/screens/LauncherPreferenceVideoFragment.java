@@ -23,13 +23,13 @@ import git.artdeell.mojo.game.renderer.def.Renderers;
 import git.artdeell.mojo.game.renderer.extra.GLESProvider;
 import git.artdeell.mojo.prefs.CustomSeekBarPreference;
 import git.artdeell.mojo.prefs.LauncherPreferences;
-import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.plugins.PluginManager;
 import git.artdeell.mojo.utils.plugins.RendererV2Plugin;
 import git.artdeell.mojo.vulkan.DriverInstaller;
 import git.artdeell.mojo.vulkan.DriverManager;
 import git.artdeell.mojo.vulkan.driver.BuiltinDriver;
 import git.artdeell.mojo.vulkan.driver.Driver;
+import git.artdeell.mojo.vulkan.driver.SystemDriver;
 import git.artdeell.mojo.vulkan.ui.DriverConfigDialog;
 
 /**
@@ -110,12 +110,6 @@ public class LauncherPreferenceVideoFragment extends LauncherPreferenceFragment 
             openDriverDialog();
             return true;
         });
-        SwitchPreferenceCompat customVk = requirePreference("zinkPreferSystemDriver", SwitchPreferenceCompat.class);
-        boolean gplay = BuildConfig.BUILD_TYPE.equals("gplay");
-        boolean isAdreno = GpuUtils.getGlInfo().isAdreno();
-        boolean hasSupport = DriverManager.isSupportedByDevice();
-        customVk.setVisible(hasSupport && (!gplay || isAdreno));
-        customVk.setChecked(LauncherPreferences.PREF_ZINK_PREFER_SYSTEM_DRIVER);
 
         computeVisibility();
     }
@@ -193,12 +187,14 @@ public class LauncherPreferenceVideoFragment extends LauncherPreferenceFragment 
         Preference preference = requirePreference("manageDrivers");
         boolean hasSupport = DriverManager.isSupportedByDevice();
         boolean gplay = BuildConfig.BUILD_TYPE.equals("gplay");
-        if(LauncherPreferences.PREF_ZINK_PREFER_SYSTEM_DRIVER || gplay || !hasSupport){
+        if(gplay || !hasSupport){
             preference.setVisible(false);
             return;
         }
         Driver driver = DriverManager.getPreferredDriver();
-        if(driver instanceof BuiltinDriver)
+        if(driver instanceof SystemDriver)
+            preference.setSummary(R.string.driver_system_name);
+        else if(driver instanceof BuiltinDriver)
             preference.setSummary(BuiltinDriver.deviceHasDriver() ? R.string.driver_default_name : R.string.driver_config_pref_subtitle);
         else
             preference.setSummary(driver.getName());

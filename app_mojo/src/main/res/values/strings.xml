@@ -804,6 +804,8 @@
     <string name="pref_blocklist_disable_description">Prevent the MC server blocklist from loading. This allows you to play on blocked servers (like 6b6t.org)</string>
     <string name="driver_default_name">Built-in driver</string>
     <string name="driver_default_extra_name">Copper</string>
+    <string name="driver_system_name">System driver</string>
+    <string name="driver_system_extra_name">Provided by Android</string>
     <string name="driver_config_title">Installed Drivers</string>
     <string name="driver_config_pref_title">Vulkan Driver</string>
     <string name="driver_config_pref_subtitle">Manage installed AdrenoTools Vulkan drivers and install new</string>
@@ -811,6 +813,7 @@
     <string name="driver_config_delete">Remove</string>
     <string name="driver_config_use">Use</string>
     <string name="driver_config_already_used">In use</string>
+    <string name="driver_config_deselect">Deselect</string>
     <string name="driver_config_select">Select</string>
     <string name="driver_config_import_failed">Failed to add the selected driver!</string>
     <string name="driver_config_import_invalid">Incorrect or corrupted driver package, try another</string>
