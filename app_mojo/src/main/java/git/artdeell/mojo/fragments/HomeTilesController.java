@@ -31,6 +31,7 @@ import git.artdeell.mojo.home.HomeTileBoard;
 import git.artdeell.mojo.home.HomeTileStore;
 import git.artdeell.mojo.home.HomeTileStyle;
 import git.artdeell.mojo.home.HomeTileType;
+import git.artdeell.mojo.home.MinecraftNews;
 import git.artdeell.mojo.instances.DisplayInstance;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.InstanceIconProvider;
@@ -60,6 +61,7 @@ public final class HomeTilesController {
 
     private final MainMenuFragment mHost;
     private HomeTileBoard mLeft, mRight;
+    private List<MinecraftNews.Article> mNews = new ArrayList<>();
 
     private final HomeTileBoard.Listener mLeftListener = new SideListener(Side.LEFT);
     private final HomeTileBoard.Listener mRightListener = new SideListener(Side.RIGHT);
@@ -79,6 +81,7 @@ public final class HomeTilesController {
         board.setListener(mLeftListener);
         board.setTiles(HomeTileStore.loadSidebar(mHost.requireContext()));
         refreshInstances();
+        refreshNews();
         updateEditUi();
     }
 
@@ -91,6 +94,7 @@ public final class HomeTilesController {
         board.setListener(mRightListener);
         board.setTiles(HomeTileStore.load(mHost.requireContext()));
         refreshInstances();
+        refreshNews();
         updateEditUi();
     }
 
@@ -134,6 +138,7 @@ public final class HomeTilesController {
         if (mLeft != null) mLeft.refreshStyle();
         if (mRight != null) mRight.refreshStyle();
         refreshInstances();
+        refreshNews();
     }
 
     // ─── Edit mode ───────────────────────────────────────────────────────────
@@ -220,6 +225,11 @@ public final class HomeTilesController {
                 break;
             case DISCORD:
                 Tools.openURL(mHost.requireActivity(), context.getString(R.string.social_media_invite));
+                break;
+            case NEWS:
+                // The tile shows the latest article, tapping it opens that one
+                Tools.openURL(mHost.requireActivity(),
+                        mNews.isEmpty() ? MinecraftNews.ARTICLES_URL : mNews.get(0).url);
                 break;
             case CONTROLLER_SETTINGS:
                 Tools.swapFragment(mHost.requireActivity(), GamepadMapperFragment.class, GamepadMapperFragment.TAG, null);
@@ -320,6 +330,21 @@ public final class HomeTilesController {
             root.post(() -> {
                 if (mLeft != null) mLeft.setInstanceData(loaded, selectedKey);
                 if (mRight != null) mRight.setInstanceData(loaded, selectedKey);
+            });
+        });
+    }
+
+    /** Reads the latest minecraft.net news, the news tiles are filled when it is done */
+    void refreshNews() {
+        Context context = mHost.getContext();
+        if (context == null) return;
+        MinecraftNews.load(context, articles -> {
+            mNews = articles;
+            View root = mHost.getView();
+            if (root == null) return;
+            root.post(() -> {
+                if (mLeft != null) mLeft.setNewsData(articles);
+                if (mRight != null) mRight.setNewsData(articles);
             });
         });
     }

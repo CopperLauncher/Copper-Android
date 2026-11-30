@@ -992,6 +992,7 @@
     <string name="home_tile_controller_settings">Controller settings</string>
     <string name="home_tile_instance">Add instance tile</string>
     <string name="home_tile_separator">Separator</string>
+    <string name="home_tile_news">News</string>
     <string name="home_add_tile_title">Add tile</string>
     <string name="home_add_tile">Add tile</string>
     <string name="home_edit_done">Done</string>

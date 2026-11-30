@@ -33,7 +33,10 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.InstanceIconProvider;
+import git.artdeell.mojo.utils.RemoteImageLoader;
 import git.artdeell.mojo.utils.ThemeColors;
+
+import java.util.List;
 
 /**
  * The view of one tile. It places its children itself, while it is measured, from the size the
@@ -83,6 +86,7 @@ final class HomeTileView extends ViewGroup {
         if (type == HomeTileType.SEPARATOR) buildSeparator();
         else if (type == HomeTileType.TEXT) buildText();
         else if (type == HomeTileType.INSTANCE) buildInstance();
+        else if (type == HomeTileType.NEWS) buildNews();
         else buildAction();
         applyStyle();
     }
@@ -154,6 +158,21 @@ final class HomeTileView extends ViewGroup {
         addView(mPlayButton);
     }
 
+    /** A news tile: the picture, the title and the date of the latest minecraft.net article */
+    private void buildNews() {
+        setClickable(true);
+        setFocusable(true);
+        mIcon = newIcon();
+        mIcon.setImageResource(mType.icon);
+        mTitle = newText(13, true);
+        mSubtitle = newText(11, false);
+        mSubtitle.setTextColor(ThemeColors.get(this, com.google.android.material.R.attr.colorOnSurfaceVariant));
+        addView(mIcon);
+        addView(mTitle);
+        addView(mSubtitle);
+        setContentDescription(getResources().getString(mType.label));
+    }
+
     private ImageView newIcon() {
         ImageView icon = new ImageView(getContext());
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -222,6 +241,37 @@ final class HomeTileView extends ViewGroup {
         requestLayout();
     }
 
+    /** Fills a news tile with the latest article, an empty list resets it to the plain icon */
+    void setNews(@Nullable List<MinecraftNews.Article> articles) {
+        if (mType != HomeTileType.NEWS) return;
+        MinecraftNews.Article article = articles == null || articles.isEmpty() ? null : articles.get(0);
+        if (article == null) {
+            mIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            mIcon.setImageResource(mType.icon);
+            mTitle.setText(mType.label);
+            mSubtitle.setText("");
+            setContentDescription(getResources().getString(mType.label));
+        } else {
+            mTitle.setText(article.title);
+            mSubtitle.setText(article.formatDate());
+            setContentDescription(article.title);
+            if (article.image != null) {
+                mIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                RemoteImageLoader.load(article.image, dp(96), bitmap -> {
+                    if (bitmap != null) mIcon.setImageBitmap(bitmap);
+                    else {
+                        mIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                        mIcon.setImageResource(mType.icon);
+                    }
+                });
+            } else {
+                mIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                mIcon.setImageResource(mType.icon);
+            }
+        }
+        requestLayout();
+    }
+
     /** Reads the tile opacity and the frosted glass setting again */
     void applyStyle() {
         if (mType == HomeTileType.SEPARATOR || mType == HomeTileType.TEXT) return;
@@ -254,6 +304,7 @@ final class HomeTileView extends ViewGroup {
         if (mType == HomeTileType.SEPARATOR) planSeparator(w, h);
         else if (mType == HomeTileType.TEXT) planText(w, h);
         else if (mType == HomeTileType.INSTANCE) planInstance(w, h);
+        else if (mType == HomeTileType.NEWS) planNews(w, h);
         else planAction(w, h);
         measureTo(mIcon, mIconRect);
         measureTo(mTitle, mTitleRect);
@@ -405,6 +456,49 @@ final class HomeTileView extends ViewGroup {
             mPlayRect = rect(w / 2 + spacing, y, button, button);
         } else {
             mPlayRect = rect((w - button) / 2, y, button, button);
+        }
+    }
+
+    /**
+     * A news tile: wide it is the picture on the left and the title and date on the right,
+     * narrow the picture goes on top and everything is centered.
+     */
+    private void planNews(int w, int h) {
+        int pad = dp(8);
+        int titleHeight = mTitle.getLineHeight();
+        int subtitleHeight = mSubtitle.getLineHeight();
+        boolean horizontal = w >= h * 1.4f && h >= dp(48);
+        if (horizontal) {
+            int image = clamp(h - 2 * pad, dp(28), dp(88));
+            int gap = dp(10);
+            int textLeft = pad + image + gap;
+            int textWidth = w - textLeft - pad;
+            mIconRect = rect(pad, (h - image) / 2, image, image);
+            if (textWidth < dp(48)) return;
+            boolean date = h >= 2 * pad + titleHeight + subtitleHeight;
+            int lines = clamp((h - 2 * pad - (date ? subtitleHeight : 0)) / titleHeight, 1, 3);
+            int group = titleHeight * lines + (date ? subtitleHeight : 0);
+            int top = (h - group) / 2;
+            mTitleRect = rect(textLeft, top, textWidth, titleHeight * lines);
+            if (date) mSubtitleRect = rect(textLeft, top + titleHeight * lines, textWidth, subtitleHeight);
+            setTextStyle(mTitle, lines, Gravity.START | Gravity.TOP);
+            setTextStyle(mSubtitle, 1, Gravity.START | Gravity.TOP);
+            return;
+        }
+        int image = clamp(Math.min(w, h) / 2, dp(24), dp(64));
+        int gap = dp(4);
+        boolean date = h >= 2 * pad + image + gap + titleHeight + subtitleHeight;
+        int lines = clamp((h - 2 * pad - image - gap - (date ? subtitleHeight : 0)) / titleHeight, 1, 2);
+        int group = image + gap + titleHeight * lines + (date ? subtitleHeight : 0);
+        int top = (h - group) / 2;
+        mIconRect = rect((w - image) / 2, top, image, image);
+        int y = top + image + gap;
+        mTitleRect = rect(pad, y, w - 2 * pad, titleHeight * lines);
+        setTextStyle(mTitle, lines, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        y += titleHeight * lines;
+        if (date) {
+            mSubtitleRect = rect(pad, y, w - 2 * pad, subtitleHeight);
+            setTextStyle(mSubtitle, 1, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         }
     }
 

@@ -40,6 +40,7 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.LauncherActivity;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.home.HomeTileBoard;
+import git.artdeell.mojo.home.NewsSection;
 import git.artdeell.mojo.contracts.OpenDocumentWithExtension;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
@@ -566,6 +567,10 @@ public class MainMenuFragment extends Fragment {
         }
         if (mDiscordButton != null)
             mDiscordButton.setOnClickListener(v -> Tools.openURL(requireActivity(), getString(R.string.social_media_invite)));
+
+        // Portrait only: the Minecraft news below the Wiki / Discord buttons, in landscape it is a tile
+        View newsSection = view.findViewById(R.id.news_section);
+        if (newsSection != null) NewsSection.bind(newsSection, requireActivity());
 
         // In landscape these are tiles of the sidebar, see HomeTilesController
         if (mCustomControlButton != null)
