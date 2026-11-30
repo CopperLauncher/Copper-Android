@@ -823,6 +823,16 @@
     <string name="driver_progress_validate">Validating driver package</string>
     <string name="driver_progress_install">Installing driver package</string>
 
+    <!-- Self update -->
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_message">Version %1$s is out, you have %2$s. Changelog:</string>
+    <string name="update_button">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_release_page">Release page</string>
+    <string name="update_downloading">Downloading update… %1$d%%</string>
+    <string name="update_install_permission">Allow Copper to install updates in the screen that opens, then tap Update again</string>
+    <string name="update_download_failed">Couldn\'t download the update</string>
+
     <string name="pref_clean_partfiles_title">Clear download cache</string>
     <string name="pref_clean_partfiles_subtitle_wait">Clear partially downloaded game files. Calculating used space…</string>
     <string name="pref_clean_partfiles_subtitle">Clear partially downloaded game files. %.2f MB of space in use</string>

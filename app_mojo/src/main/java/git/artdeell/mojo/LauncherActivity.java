@@ -56,6 +56,7 @@ import git.artdeell.mojo.modding.modpacks.imagecache.IconCacheJanitor;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.prefs.screens.LauncherPreferenceFragment;
 import git.artdeell.mojo.progresskeeper.ProgressKeeper;
+import git.artdeell.mojo.updater.AppUpdater;
 import git.artdeell.mojo.progresskeeper.TaskCountListener;
 import git.artdeell.mojo.services.ProgressServiceKeeper;
 import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
@@ -310,6 +311,7 @@ public class LauncherActivity extends BaseActivity {
                 }
         );
         checkNotificationPermission();
+        if(savedInstanceState == null) AppUpdater.checkForUpdate(this);
         if(LauncherPreferences.PREF_MIGRATION_NOTICE)
             MojoApplication.sExecutorService.submit(this::checkPreviousInstalls);
 
