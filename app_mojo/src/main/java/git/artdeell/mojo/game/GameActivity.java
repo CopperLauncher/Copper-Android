@@ -87,6 +87,7 @@ import java.lang.ref.WeakReference;
 import java.util.Objects;
 
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.fragments.ContentDialogFragment;
 
 public class GameActivity extends BaseActivity implements ControlButtonMenuListener, EditorExitable, ServiceConnection {
     public static final String INTENT_LAUNCH_VERSION = "intent_version";
@@ -199,8 +200,8 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             return insets;
         });
 
-        ingameControlsEditorArrayAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_list_item_1, getResources().getStringArray(R.array.menu_customcontrol));
+        ingameControlsEditorArrayAdapter = new GameMenuAdapter(this,
+                getResources().getStringArray(R.array.menu_customcontrol), null);
         ingameControlsEditorListener = (parent, view, position, id) -> {
             switch(position) {
                 case 0: mControlLayout.addControlButton(new ControlData("New")); break;
@@ -254,8 +255,10 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             setTitle("MojoLauncher (" + version + ")");
 
             // Menu
-            gameActionArrayAdapter = new ArrayAdapter<>(this,
-                    android.R.layout.simple_list_item_1, getResources().getStringArray(R.array.menu_ingame));
+            gameActionArrayAdapter = new GameMenuAdapter(this, getResources().getStringArray(R.array.menu_ingame),
+                    new int[]{R.drawable.ic_px_power, R.drawable.ic_px_console, R.drawable.ic_px_keyboard,
+                            R.drawable.ic_px_sliders, R.drawable.ic_px_gamepad, R.drawable.ic_px_folder,
+                            R.drawable.ic_px_search});
             gameActionClickListener = (parent, view, position, id) -> {
                 switch(position) {
                      case 0: dialogForceClose(GameActivity.this); break;
@@ -263,6 +266,8 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
                      case 2: dialogSendCustomKey(); break;
                      case 3: openQuickSettings(); break;
                      case 4: openCustomControls(); break;
+                     case 5: ContentDialogFragment.show(GameActivity.this, true, null); break;
+                     case 6: ContentDialogFragment.show(GameActivity.this, false, null); break;
                 }
                 drawerLayout.closeDrawers();
             };

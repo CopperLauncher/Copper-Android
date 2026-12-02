@@ -117,7 +117,7 @@ public class ManageModsFragment extends Fragment {
         if (getParentFragment() instanceof MainMenuFragment) {
             backButton.setVisibility(View.GONE);
         } else {
-            backButton.setOnClickListener(v -> requireActivity().onBackPressed());
+            backButton.setOnClickListener(v -> Tools.goBack(requireActivity()));
         }
         mRefreshButton.setOnClickListener(v -> runUpdateCheck(false));
         addButton.setOnClickListener(v -> openModSearch());

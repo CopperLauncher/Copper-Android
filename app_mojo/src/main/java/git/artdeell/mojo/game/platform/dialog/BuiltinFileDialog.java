@@ -6,15 +6,23 @@ import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 import android.text.InputType;
 import android.view.KeyEvent;
 import android.widget.SeekBar;
+import androidx.activity.ComponentActivity;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.kdt.mcgui.ExpressiveLoadingView;
+import java.util.concurrent.atomic.AtomicReference;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.ColorStateList;
@@ -44,19 +52,26 @@ import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.os.SystemClock;
 import android.view.inputmethod.EditorInfo;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentActivity;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.MojoApplication;
 import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.fragments.ContentDialogFragment;
+import git.artdeell.mojo.modding.modpacks.models.ContentType;
+import git.artdeell.mojo.modding.optifine.InstalledModAdapter;
+import git.artdeell.mojo.utils.WorldUtils;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -69,6 +84,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -630,6 +649,7 @@ public final class BuiltinFileDialog {
         state.filterButton = content.findViewById(R.id.file_manager_filter);
         state.selectAllButton = content.findViewById(R.id.file_manager_select_all);
         state.searchInput = content.findViewById(R.id.file_manager_search);
+        state.systemButton = content.findViewById(R.id.file_manager_system);
         state.pathView.setOnClickListener(v -> promptPath(host, state));
         state.searchInput.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) {
@@ -656,6 +676,7 @@ public final class BuiltinFileDialog {
             @Override public void afterTextChanged(Editable s) {}
         });
         state.sortButton.setOnClickListener(v -> showSortMenu(host, state));
+        state.systemButton.setOnClickListener(v -> openSystemPicker(host, state));
         state.upButton.setOnClickListener(v -> navigateUp(host, state));
         state.refreshButton.setOnClickListener(v -> refreshCurrentDirectory(host, state));
         state.newFolderButton.setOnClickListener(v -> promptNewFolder(host, state));
@@ -975,7 +996,8 @@ public final class BuiltinFileDialog {
         boolean scrolls = false;
         switch (state.type) {
             case FileDialogBridge.DIALOG_BROWSE:
-                scrolls = state.compactLayout;
+                scrolls = true;
+                addContentButtons(host, actions, state);
                 if (state.manageMode) {
                     if (!state.selection.isEmpty()) {
                         addIconButton(host, actions, R.drawable.ic_px_copy, R.string.file_manager_copy,
@@ -1059,7 +1081,7 @@ public final class BuiltinFileDialog {
                 : style == BUTTON_TONAL ? R.layout.view_file_manager_button_tonal
                 : R.layout.view_file_manager_button_text;
         MaterialButton button = (MaterialButton) LayoutInflater.from(host).inflate(layout, row, false);
-        button.setText(label);
+        if (label != 0) button.setText(label);
         if (icon != 0) button.setIconResource(icon);
         button.setOnClickListener(listener);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
@@ -1136,6 +1158,9 @@ public final class BuiltinFileDialog {
         boolean hasFilter = state.type != FileDialogBridge.DIALOG_OPEN_FOLDER
                 && !state.filterPatterns.isEmpty();
         state.filterButton.setVisibility(hasFilter ? View.VISIBLE : View.GONE);
+        state.systemButton.setVisibility(state.type == FileDialogBridge.DIALOG_OPEN_FILE
+                || state.type == DIALOG_IMPORT_FILES
+                || state.type == FileDialogBridge.DIALOG_OPEN_FOLDER ? View.VISIBLE : View.GONE);
         state.filterButton.setCheckable(true);
         state.filterButton.setChecked(state.filterEnabled);
         state.filterButton.setContentDescription(host.getString(state.filterEnabled
@@ -1576,6 +1601,136 @@ public final class BuiltinFileDialog {
         });
     }
 
+    // region Android system file picker
+
+    /**
+     * Opens the stock Android document picker as a fallback. Picked documents are copied into the
+     * cache because the callers need real paths; folders only work when the tree maps to a path.
+     */
+    private static void openSystemPicker(Activity host, State state) {
+        if (!(host instanceof ComponentActivity)) {
+            Toast.makeText(host, R.string.file_manager_system_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        boolean folder = state.type == FileDialogBridge.DIALOG_OPEN_FOLDER;
+        Intent intent;
+        if (folder) {
+            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        } else {
+            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, state.allowMultiple);
+        }
+        AtomicReference<ActivityResultLauncher<Intent>> launcher = new AtomicReference<>();
+        launcher.set(((ComponentActivity) host).getActivityResultRegistry().register(
+                "builtin_file_dialog_system_" + SystemClock.elapsedRealtime(),
+                new ActivityResultContracts.StartActivityForResult(), result -> {
+                    launcher.get().unregister();
+                    Intent data = result.getData();
+                    if (result.getResultCode() != Activity.RESULT_OK || data == null) return;
+                    if (state.dialog == null || !state.dialog.isShowing()) return;
+                    if (folder) {
+                        useSystemFolder(host, state, data.getData());
+                    } else {
+                        copySystemFiles(host, state, data);
+                    }
+                }));
+        try {
+            launcher.get().launch(intent);
+        } catch (ActivityNotFoundException e) {
+            launcher.get().unregister();
+            Log.e(TAG, "No document picker available", e);
+            Toast.makeText(host, R.string.file_manager_system_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static void useSystemFolder(Activity host, State state, @Nullable Uri tree) {
+        File directory = tree != null ? treeToFile(tree) : null;
+        if (directory == null || !directory.isDirectory() || !directory.canRead()) {
+            Toast.makeText(host, R.string.file_manager_system_folder_unsupported,
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        state.finish.onResult(new String[]{directory.getAbsolutePath()});
+    }
+
+    @Nullable
+    private static File treeToFile(Uri tree) {
+        try {
+            String id = DocumentsContract.getTreeDocumentId(tree);
+            int colon = id.indexOf(':');
+            if (colon < 0) return null;
+            String volume = id.substring(0, colon);
+            String relative = id.substring(colon + 1);
+            File base = "primary".equalsIgnoreCase(volume)
+                    ? android.os.Environment.getExternalStorageDirectory()
+                    : new File("/storage/" + volume);
+            return relative.isEmpty() ? base : new File(base, relative);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static void copySystemFiles(Activity host, State state, Intent data) {
+        List<Uri> uris = new ArrayList<>();
+        if (data.getClipData() != null) {
+            for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+                Uri uri = data.getClipData().getItemAt(i).getUri();
+                if (uri != null) uris.add(uri);
+            }
+        } else if (data.getData() != null) {
+            uris.add(data.getData());
+        }
+        if (uris.isEmpty()) return;
+        Dialog progress = showProgress(host, R.string.file_manager_import_title);
+        FILE_OPERATIONS.execute(() -> {
+            List<String> paths = new ArrayList<>();
+            File directory = new File(host.getCacheDir(), "file_dialog/" + System.nanoTime());
+            for (Uri uri : uris) {
+                try {
+                    if (!directory.isDirectory() && !directory.mkdirs()) {
+                        throw new IOException("Unable to create " + directory);
+                    }
+                    File target = new File(directory, systemDisplayName(host, uri));
+                    try (InputStream input = host.getContentResolver().openInputStream(uri);
+                         FileOutputStream output = new FileOutputStream(target)) {
+                        if (input == null) throw new IOException("Unable to open " + uri);
+                        byte[] buffer = new byte[32 * 1024];
+                        int count;
+                        while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                    }
+                    paths.add(target.getAbsolutePath());
+                } catch (IOException | SecurityException e) {
+                    Log.e(TAG, "Unable to copy picked document " + uri, e);
+                }
+            }
+            host.runOnUiThread(() -> {
+                progress.dismiss();
+                if (paths.isEmpty()) {
+                    Toast.makeText(host, R.string.file_manager_system_failed,
+                            Toast.LENGTH_LONG).show();
+                } else if (state.dialog != null && state.dialog.isShowing()) {
+                    state.finish.onResult(paths.toArray(new String[0]));
+                }
+            });
+        });
+    }
+
+    private static String systemDisplayName(Activity host, Uri uri) {
+        String name = null;
+        try (Cursor cursor = host.getContentResolver().query(uri,
+                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Unable to read the picked document's name", e);
+        }
+        if (name == null || !isValidEntryName(name.trim())) name = "picked_file";
+        return name.trim();
+    }
+
+    // endregion
+
     private static boolean isInside(File source, File destination) {
         try {
             String sourcePath = source.getCanonicalPath();
@@ -1626,6 +1781,79 @@ public final class BuiltinFileDialog {
                 .show();
     }
 
+    /** Works out whether the open folder is one of the content folders of the running instance. */
+    private static void updateContentType(State state) {
+        state.contentType = null;
+        state.contentWorld = null;
+        state.contentMeta.clear();
+        state.contentMetaPending.clear();
+        File directory = state.currentDir;
+        File parent = directory.getParentFile();
+        if (parent == null) return;
+        File gameDir = WorldUtils.getGameDirectory();
+        String name = directory.getName();
+        if (sameFile(parent, gameDir)) {
+            for (ContentType type : new ContentType[]{ContentType.MOD, ContentType.RESOURCE_PACK,
+                    ContentType.SHADER_PACK, ContentType.WORLD, ContentType.SCREENSHOT}) {
+                if (type.folderName.equals(name)) {
+                    state.contentType = type;
+                    return;
+                }
+            }
+        } else if (name.equals(ContentType.DATAPACK.folderName) && parent.getParentFile() != null
+                && sameFile(parent.getParentFile(), new File(gameDir, ContentType.WORLD.folderName))) {
+            state.contentType = ContentType.DATAPACK;
+            state.contentWorld = parent.getName();
+        }
+    }
+
+    private static boolean sameFile(File a, File b) {
+        try {
+            return a.getCanonicalFile().equals(b.getCanonicalFile());
+        } catch (IOException e) {
+            return a.getAbsoluteFile().equals(b.getAbsoluteFile());
+        }
+    }
+
+    /** Whether rows of the open folder show the content's own name and icon. */
+    private static boolean showsContentMeta(State state) {
+        return state.type == FileDialogBridge.DIALOG_BROWSE && state.contentType != null
+                && (state.contentType == ContentType.MOD || state.contentType == ContentType.RESOURCE_PACK
+                || state.contentType == ContentType.SHADER_PACK || state.contentType == ContentType.WORLD);
+    }
+
+    private static int contentTypeName(ContentType type) {
+        switch (type) {
+            case MOD: return R.string.mcl_content_mods;
+            case RESOURCE_PACK: return R.string.mcl_content_resourcepacks;
+            case SHADER_PACK: return R.string.mcl_content_shaderpacks;
+            case WORLD: return R.string.mcl_content_worlds;
+            case DATAPACK: return R.string.mcl_content_datapacks;
+            default: return R.string.mcl_content_screenshots;
+        }
+    }
+
+    /** Browse and Manage Content for the open folder, the same screens as in the launcher. */
+    private static void addContentButtons(Activity host, LinearLayout row, State state) {
+        if (state.type != FileDialogBridge.DIALOG_BROWSE || state.contentType == null
+                || !(host instanceof FragmentActivity)) return;
+        ContentType type = state.contentType;
+        String typeName = host.getString(contentTypeName(type));
+        Runnable refresh = () -> {
+            if (state.dialog != null && state.dialog.isShowing()) refreshCurrentDirectory(host, state);
+        };
+        if (type.isBrowsable()) {
+            addButton(host, row, BUTTON_TONAL, 0, R.drawable.ic_px_search, v ->
+                    ContentDialogFragment.show((FragmentActivity) host, false, type,
+                            state.contentWorld, refresh)).setText(
+                    host.getString(R.string.file_manager_browse_content, typeName));
+        }
+        addButton(host, row, BUTTON_TONAL, 0, R.drawable.ic_px_folder, v ->
+                ContentDialogFragment.show((FragmentActivity) host, true, type,
+                        state.contentWorld, refresh)).setText(
+                host.getString(R.string.file_manager_manage_content, typeName));
+    }
+
     private static boolean navigateUp(Activity host, State state) {
         File parent = state.currentDir.getParentFile();
         if (parent == null || !parent.isDirectory() || !isWithinBrowseRoot(state, parent)
@@ -1638,12 +1866,18 @@ public final class BuiltinFileDialog {
 
     private static void navigateTo(Activity host, State state, File directory) {
         if (directory == null || !directory.isDirectory()) return;
-        if (!isWithinBrowseRoot(state, directory) || !isAccessibleDirectory(host, directory)) {
+        // Entries of the open folder stay reachable even when they are links pointing elsewhere
+        boolean listedChild = state.currentDir != null && !directory.equals(state.currentDir)
+                && pathContains(state.currentDir, directory);
+        if (!isWithinBrowseRoot(state, directory)
+                || (!listedChild && !isAccessibleDirectory(host, directory))) {
             Log.w(TAG, "Blocked navigation outside the allowed locations: "
                     + directory.getAbsolutePath());
+            Toast.makeText(host, R.string.file_manager_path_invalid, Toast.LENGTH_SHORT).show();
             return;
         }
         state.currentDir = directory;
+        updateContentType(state);
         state.directoryEntryCount = -1;
         state.focusedEntry = null;
         if (!state.searchQuery.isEmpty()) {
@@ -2110,6 +2344,7 @@ public final class BuiltinFileDialog {
         MaterialButton newFolderButton;
         MaterialButton filterButton;
         MaterialButton selectAllButton;
+        MaterialButton systemButton;
         View emptyContainer;
         View emptyLoader;
         TextView emptyView;
@@ -2134,6 +2369,18 @@ public final class BuiltinFileDialog {
         MaterialButton sortButton;
         String fileName;
         File focusedEntry;
+        /** Content folder of the running instance that is open (mods, packs, worlds ...), null elsewhere. */
+        ContentType contentType;
+        /** World of the open datapacks folder. */
+        String contentWorld;
+        final Map<String, ContentMeta> contentMeta = new HashMap<>();
+        final Set<String> contentMetaPending = new HashSet<>();
+    }
+
+    /** Name and icon of a content file, resolved off the UI thread the way the manage screen does. */
+    private static final class ContentMeta {
+        @Nullable String name;
+        @Nullable Bitmap icon;
     }
 
     private static class EntryAdapter extends BaseAdapter {
@@ -2238,6 +2485,26 @@ public final class BuiltinFileDialog {
             onSelectionChanged(host, state);
         }
 
+        /** Cached name and icon of a content entry, resolved in the background on first sight. */
+        @Nullable
+        private ContentMeta contentMetaFor(FileInfo info) {
+            String key = info.file.getPath() + "|" + info.modified;
+            ContentMeta cached = state.contentMeta.get(key);
+            if (cached != null || !state.contentMetaPending.add(key)) return cached;
+            File file = info.file;
+            MojoApplication.sExecutorService.execute(() -> {
+                ContentMeta meta = new ContentMeta();
+                meta.icon = InstalledModAdapter.loadLocalIcon(file);
+                meta.name = InstalledModAdapter.loadLocalName(file);
+                host.runOnUiThread(() -> {
+                    state.contentMetaPending.remove(key);
+                    state.contentMeta.put(key, meta);
+                    if (meta.icon != null || meta.name != null) notifyDataSetChanged();
+                });
+            });
+            return null;
+        }
+
         @Override public int getCount() {
             return entries.size();
         }
@@ -2280,7 +2547,10 @@ public final class BuiltinFileDialog {
             String modified = dateFormat.format(new Date(info.modified));
             String size = info.dir ? "" : readableSize(info.size);
 
-            nameView.setText(entry.getName());
+            ContentMeta meta = showsContentMeta(state) ? contentMetaFor(info) : null;
+            nameView.setText(showsContentMeta(state) && !info.dir && meta != null && meta.name != null
+                    ? meta.name : showsContentMeta(state) && !info.dir
+                    ? InstalledModAdapter.displayNameFor(entry) : entry.getName());
             sizeView.setText(size);
             modifiedView.setText(modified);
             detailView.setText(info.dir ? modified
@@ -2298,11 +2568,22 @@ public final class BuiltinFileDialog {
             sizeView.setTextColor(secondaryText);
             modifiedView.setTextColor(secondaryText);
 
-            iconView.setImageResource(iconFor(info));
+            iconView.setClipToOutline(true);
             iconView.setBackgroundTintList(ColorStateList.valueOf(MaterialColors.getColor(row,
                     info.dir ? R.attr.colorPrimaryContainer : R.attr.colorSurfaceContainerHighest)));
-            iconView.setColorFilter(MaterialColors.getColor(row,
-                    info.dir ? R.attr.colorOnPrimaryContainer : R.attr.colorOnSurfaceVariant));
+            if (meta != null && meta.icon != null) {
+                iconView.setPadding(0, 0, 0, 0);
+                iconView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                iconView.clearColorFilter();
+                iconView.setImageBitmap(meta.icon);
+            } else {
+                int padding = dp(host, 9);
+                iconView.setPadding(padding, padding, padding, padding);
+                iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                iconView.setImageResource(iconFor(info));
+                iconView.setColorFilter(MaterialColors.getColor(row,
+                        info.dir ? R.attr.colorOnPrimaryContainer : R.attr.colorOnSurfaceVariant));
+            }
             body.setBackgroundResource(highlighted
                     ? R.drawable.bg_file_manager_row_selected : R.drawable.bg_file_manager_row);
 

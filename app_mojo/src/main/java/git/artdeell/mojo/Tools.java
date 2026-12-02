@@ -1,5 +1,6 @@
 package git.artdeell.mojo;
 
+import git.artdeell.mojo.fragments.ContentDialogFragment;
 import git.artdeell.mojo.fragments.MainMenuFragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import git.artdeell.mojo.utils.ThemeColors;
@@ -770,6 +771,11 @@ public final class Tools {
     /** Swap the main fragment with another, even if the main menu has a right pane to open it in */
     public static void swapFragmentFullScreen(FragmentActivity fragmentActivity , Class<? extends Fragment> fragmentClass,
                                     @Nullable String fragmentTag, @Nullable Bundle bundle) {
+        ContentDialogFragment contentDialog = ContentDialogFragment.current(fragmentActivity);
+        if(contentDialog != null) {
+            contentDialog.openScreen(fragmentClass, fragmentTag, bundle);
+            return;
+        }
         // When people tab out, it might happen
         fragmentActivity.getSupportFragmentManager().beginTransaction()
                 .setReorderingAllowed(true)
@@ -793,8 +799,20 @@ public final class Tools {
         swapFragmentFullScreen(fragmentActivity, MainMenuFragment.class, MainMenuFragment.TAG, null);
     }
 
+    /** Back button of a screen: closes it in the content dialog, otherwise acts like the system Back */
+    public static void goBack(FragmentActivity fragmentActivity) {
+        ContentDialogFragment contentDialog = ContentDialogFragment.current(fragmentActivity);
+        if(contentDialog != null) contentDialog.goBack();
+        else fragmentActivity.onBackPressed();
+    }
+
     /** Remove the current fragment */
     public static void removeCurrentFragment(FragmentActivity fragmentActivity){
+        ContentDialogFragment contentDialog = ContentDialogFragment.current(fragmentActivity);
+        if(contentDialog != null) {
+            contentDialog.goBack();
+            return;
+        }
         MainMenuFragment mainMenu = getTwoPaneMainMenu(fragmentActivity);
         if(mainMenu != null && mainMenu.isRightPaneActive()) {
             mainMenu.popRightPane();

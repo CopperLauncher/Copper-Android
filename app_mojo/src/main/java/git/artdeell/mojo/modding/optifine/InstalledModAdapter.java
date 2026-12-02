@@ -1183,6 +1183,40 @@ public class InstalledModAdapter extends RecyclerView.Adapter<InstalledModAdapte
 
     // ── Icon extraction ───────────────────────────────────────────────────
 
+    /** Name the manage screen shows for a content file: the file name without its extension. */
+    public static String displayNameFor(File file) {
+        return new ModEntry(file).displayName();
+    }
+
+    /** Display name a mod jar ships in its own metadata, null for anything else. */
+    @Nullable
+    public static String loadLocalName(File file) {
+        String lower = file.getName().toLowerCase();
+        boolean archive = lower.endsWith(".jar") || lower.endsWith(".jar.disabled");
+        return archive ? extractModName(file) : null;
+    }
+
+    /**
+     * Local icon of a pack as the manage screen finds it (pack.png of a zip), also for packs
+     * that were unzipped into a folder. Scaled down for lists, null when the pack has no icon.
+     */
+    @Nullable
+    public static Bitmap loadLocalIcon(File file) {
+        Bitmap icon;
+        if (file.isDirectory()) {
+            File png = new File(file, "pack.png");
+            if (!png.isFile()) png = new File(file, "icon.png");
+            icon = png.isFile() ? BitmapFactory.decodeFile(png.getPath()) : null;
+        } else {
+            icon = extractModIcon(file);
+        }
+        if (icon != null && icon.getWidth() > 128) {
+            int height = Math.max(1, Math.round(icon.getHeight() * 128f / icon.getWidth()));
+            icon = Bitmap.createScaledBitmap(icon, 128, height, true);
+        }
+        return icon;
+    }
+
     @Nullable
     private static Bitmap extractModIcon(File jarFile) {
         try (ZipFile zip = new ZipFile(jarFile)) {

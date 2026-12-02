@@ -85,7 +85,7 @@ public class ManageWorldsFragment extends Fragment {
         if (getParentFragment() instanceof MainMenuFragment) {
             back.setVisibility(View.GONE);
         } else {
-            back.setOnClickListener(v -> requireActivity().onBackPressed());
+            back.setOnClickListener(v -> Tools.goBack(requireActivity()));
         }
         importButton.setOnClickListener(v -> mImportLauncher.launch(null));
 

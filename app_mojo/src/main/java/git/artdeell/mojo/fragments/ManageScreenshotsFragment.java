@@ -63,7 +63,7 @@ public class ManageScreenshotsFragment extends Fragment {
         if (getParentFragment() instanceof MainMenuFragment) {
             back.setVisibility(View.GONE);
         } else {
-            back.setOnClickListener(v -> requireActivity().onBackPressed());
+            back.setOnClickListener(v -> Tools.goBack(requireActivity()));
         }
 
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
