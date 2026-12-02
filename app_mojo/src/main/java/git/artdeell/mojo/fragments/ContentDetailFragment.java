@@ -112,8 +112,14 @@ public class ContentDetailFragment extends Fragment {
      */
     public static void open(@NonNull FragmentActivity activity, @NonNull ModItem item,
                             @NonNull ModpackApi api, @Nullable ContentType contentType) {
+        open(activity, item, api, contentType, TAB_VERSIONS);
+    }
+
+    /** @param startTab the section shown first, one of the ContentSession TAB_ constants */
+    public static void open(@NonNull FragmentActivity activity, @NonNull ModItem item,
+                            @NonNull ModpackApi api, @Nullable ContentType contentType, int startTab) {
         ContentSession session = new ViewModelProvider(activity).get(ContentSession.class);
-        session.open(activity, item, api, contentType);
+        session.open(activity, item, api, contentType, startTab);
 
         MainMenuFragment mainMenu = Tools.getTwoPaneMainMenu(activity);
         if (mainMenu != null) {
@@ -200,8 +206,9 @@ public class ContentDetailFragment extends Fragment {
         if (mMode == MODE_FULL) {
             setupTabs(view);
             // The versions are what the screen is mostly opened for
-            if (savedInstanceState != null) mTab = savedInstanceState.getInt(STATE_TAB, TAB_VERSIONS);
-            else mTab = TAB_VERSIONS;
+            int startTab = mSession.getStartTab();
+            if (savedInstanceState != null) mTab = savedInstanceState.getInt(STATE_TAB, startTab);
+            else mTab = startTab;
             selectTab(mTab);
         } else {
             // The left pane buttons pick the section, it starts on the versions

@@ -143,6 +143,8 @@ public class ManageModsFragment extends Fragment {
             emptyState.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
         });
         mAdapter.setFilter(savedVersion, savedLoader);
+        mAdapter.setOnContentClickListener(file ->
+                ContentPageOpener.open(requireActivity(), file, mContentType, mWorld));
 
         recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         recycler.setAdapter(mAdapter);

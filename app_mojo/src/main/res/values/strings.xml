@@ -168,6 +168,8 @@
     <string name="file_manager_select_copy_destination">Choose where to copy</string>
     <string name="file_manager_open_item">Open</string>
     <string name="file_manager_open_folder">Open folder</string>
+    <string name="content_page_finding">Looking up the page…</string>
+    <string name="content_page_not_found">No page found for this file</string>
     <string name="file_manager_browse_content">Browse %s</string>
     <string name="file_manager_manage_content">Manage %s</string>
     <string name="file_manager_system_picker">Open Android file picker</string>

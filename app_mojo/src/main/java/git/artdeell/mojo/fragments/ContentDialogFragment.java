@@ -25,6 +25,8 @@ import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.color.MaterialColors;
 
+import java.io.File;
+
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.instances.Instances;
 import git.artdeell.mojo.modding.modpacks.models.ContentType;
@@ -42,6 +44,7 @@ public class ContentDialogFragment extends DialogFragment {
     private static final String ARG_MANAGE = "manage";
     private static final String ARG_TYPE = "type";
     private static final String ARG_WORLD = "world";
+    private static final String ARG_FILE = "file";
 
     private boolean mManage;
     private ContentType mType = ContentType.MOD;
@@ -72,6 +75,25 @@ public class ContentDialogFragment extends DialogFragment {
         Bundle args = new Bundle();
         args.putBoolean(ARG_MANAGE, manage);
         args.putString(ARG_TYPE, (type != null ? type : ContentType.MOD).name());
+        if (world != null) args.putString(ARG_WORLD, world);
+        fragment.setArguments(args);
+        fragment.mOnDismiss = onDismiss;
+        fragment.show(manager, TAG);
+    }
+
+    /**
+     * Browse Content for the type, with the page of an installed file already opened on top of it.
+     * Back goes to the browse screen, closing it returns to whoever called.
+     */
+    public static void showForFile(@NonNull FragmentActivity activity, @NonNull ContentType type,
+                                   @NonNull File file, @Nullable String world, @Nullable Runnable onDismiss) {
+        FragmentManager manager = activity.getSupportFragmentManager();
+        if (manager.isStateSaved() || manager.findFragmentByTag(TAG) != null) return;
+        ContentDialogFragment fragment = new ContentDialogFragment();
+        Bundle args = new Bundle();
+        args.putBoolean(ARG_MANAGE, false);
+        args.putString(ARG_TYPE, type.name());
+        args.putString(ARG_FILE, file.getAbsolutePath());
         if (world != null) args.putString(ARG_WORLD, world);
         fragment.setArguments(args);
         fragment.mOnDismiss = onDismiss;
@@ -149,7 +171,11 @@ public class ContentDialogFragment extends DialogFragment {
         }
 
         getChildFragmentManager().addOnBackStackChangedListener(this::updateChrome);
-        if (savedInstanceState == null) select(mType);
+        if (savedInstanceState == null) {
+            select(mType);
+            String file = requireArguments().getString(ARG_FILE, null);
+            if (file != null) ContentPageOpener.open(requireActivity(), new File(file), mType, mWorld);
+        }
         updateChrome();
     }
 

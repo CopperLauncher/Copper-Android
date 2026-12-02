@@ -69,6 +69,7 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.MojoApplication;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.fragments.ContentDialogFragment;
+import git.artdeell.mojo.fragments.ContentPageOpener;
 import git.artdeell.mojo.modding.modpacks.models.ContentType;
 import git.artdeell.mojo.modding.optifine.InstalledModAdapter;
 import git.artdeell.mojo.utils.WorldUtils;
@@ -2458,6 +2459,14 @@ public final class BuiltinFileDialog {
                 case FileDialogBridge.DIALOG_BROWSE:
                     if (state.manageMode) {
                         toggleSelection(entry);
+                    } else if (host instanceof FragmentActivity && ContentPageOpener.hasPage(state.contentType)) {
+                        // Installed content opens its page, on the description
+                        ContentDialogFragment.showForFile((FragmentActivity) host, state.contentType, entry,
+                                state.contentWorld, () -> {
+                                    if (state.dialog != null && state.dialog.isShowing()) {
+                                        refreshCurrentDirectory(host, state);
+                                    }
+                                });
                     } else {
                         Tools.openPath(host, entry, false);
                     }

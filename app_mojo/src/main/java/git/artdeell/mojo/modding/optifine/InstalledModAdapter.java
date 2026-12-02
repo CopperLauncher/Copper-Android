@@ -62,6 +62,17 @@ public class InstalledModAdapter extends RecyclerView.Adapter<InstalledModAdapte
     private static final String MODRINTH_API   = "https://api.modrinth.com/v2";
     private static final String CURSEFORGE_API  = "https://api.curseforge.com/v1";
 
+    /** A row was tapped, the page of that content is to be shown */
+    public interface OnContentClickListener {
+        void onContentClick(@NonNull File file);
+    }
+
+    @Nullable private OnContentClickListener mContentClickListener;
+
+    public void setOnContentClickListener(@Nullable OnContentClickListener listener) {
+        mContentClickListener = listener;
+    }
+
     public interface EmptyStateListener {
         void onEmptyStateChanged(boolean isEmpty);
     }
@@ -854,6 +865,9 @@ public class InstalledModAdapter extends RecyclerView.Adapter<InstalledModAdapte
 
         void bind(ModEntry entry) {
             final String path = entry.file.getAbsolutePath();
+            itemView.setOnClickListener(v -> {
+                if (mContentClickListener != null) mContentClickListener.onContentClick(entry.file);
+            });
 
             // Mod name — show the embedded display name (e.g. "Sodium") once
             // resolved, falling back to the cleaned-up file name until then.
@@ -1163,7 +1177,7 @@ public class InstalledModAdapter extends RecyclerView.Adapter<InstalledModAdapte
     // ── SHA1 ──────────────────────────────────────────────────────────────
 
     @Nullable
-    private static String sha1Hex(File file) {
+    public static String sha1Hex(File file) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-1");
             byte[] buf = new byte[8192];

@@ -104,7 +104,7 @@ public class DrawerPullButton extends View {
                 mMoved = false;
                 // Docked in a tiny wrapper (the controls editor) there is nowhere to drag it to
                 mMovable = parent.getWidth() > getWidth() * 2 && parent.getHeight() > getHeight() * 2;
-                parent.requestDisallowInterceptTouchEvent(true);
+                getParent().requestDisallowInterceptTouchEvent(true);
                 return true;
             case MotionEvent.ACTION_MOVE: {
                 float dx = event.getRawX() - mDownX;
