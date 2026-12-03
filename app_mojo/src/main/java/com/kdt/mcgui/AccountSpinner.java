@@ -373,20 +373,27 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
 
             ExtendedTextView textview = view.findViewById(R.id.account_item);
             ImageView deleteButton = view.findViewById(R.id.delete_account_button);
-            ImageView editButton = view.findViewById(R.id.edit_account_button);
+            ImageView editBadge = view.findViewById(R.id.edit_account_button);
+            ImageView typeBadge = view.findViewById(R.id.account_type_badge);
+            ImageView avatar = view.findViewById(R.id.account_avatar);
+            View avatarContainer = view.findViewById(R.id.account_avatar_container);
 
             if(position == 0) {
                 // "Add account" button
                 Drawable plusDrawable = ResourcesCompat.getDrawable(resources, R.drawable.ic_add, theme);
+                avatarContainer.setVisibility(View.GONE);
+                avatarContainer.setOnClickListener(null);
+                avatarContainer.setClickable(false);
                 textview.setCompoundDrawables(plusDrawable, null, null, null);
                 textview.setText(R.string.main_add_account);
                 deleteButton.setVisibility(View.GONE);
-                editButton.setVisibility(View.GONE);
                 // Only activate the listener behaviour when in drop-down mode
                 // or when there's no accounts
                 if(isDropDown || getCount() == 1) view.setOnClickListener(v-> createAccount());
                 return;
             }
+
+            avatarContainer.setVisibility(View.VISIBLE);
 
             if(isDropDown) {
                 deleteButton.setVisibility(View.VISIBLE);
@@ -398,21 +405,24 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
 
             Account account = Objects.requireNonNull(getItem(position));
 
-            // Microsoft and local accounts use the built-in editor, Ely.by accounts the Ely.by site
+            // Microsoft and local accounts use the built-in skin manager, Ely.by accounts the Ely.by site.
+            // Tapping the avatar opens it, the pencil badge only marks that it is editable.
             if(account.authType == AuthType.MICROSOFT || account.authType == AuthType.LOCAL
                     || account.authType == AuthType.ELY_BY) {
-                editButton.setVisibility(View.VISIBLE);
-                editButton.setOnClickListener(v -> openSkinEditor(account));
+                editBadge.setVisibility(View.VISIBLE);
+                avatarContainer.setOnClickListener(v -> openSkinEditor(account));
             }else {
-                editButton.setVisibility(View.GONE);
-                editButton.setOnClickListener(null);
+                editBadge.setVisibility(View.GONE);
+                avatarContainer.setOnClickListener(null);
+                avatarContainer.setClickable(false);
             }
 
             int authTypeResource = account.authType.iconResource;
-
-            Drawable authType = null;
             if(authTypeResource != 0) {
-                authType = ResourcesCompat.getDrawable(resources, authTypeResource, theme);
+                typeBadge.setImageDrawable(ResourcesCompat.getDrawable(resources, authTypeResource, theme));
+                typeBadge.setVisibility(View.VISIBLE);
+            }else {
+                typeBadge.setVisibility(View.GONE);
             }
 
             int headCacheHash = System.identityHashCode(account);
@@ -420,11 +430,13 @@ public class AccountSpinner extends AppCompatSpinner implements LoginListener, A
             if (accountHead == null){
                 Bitmap accountSkinFace = account.getSkinFace();
                 accountHead = new BitmapDrawable(resources, accountSkinFace);
+                accountHead.setFilterBitmap(false);
                 mSkinHeadCache.put(headCacheHash, accountHead);
             }
 
+            avatar.setImageDrawable(accountHead);
             textview.setText(account.username);
-            textview.setCompoundDrawablesRelative(accountHead, null, authType, null);
+            textview.setCompoundDrawablesRelative(null, null, null, null);
         }
 
         private void showDeleteDialog(Context context, int position) {

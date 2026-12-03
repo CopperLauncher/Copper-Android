@@ -4,7 +4,51 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_height="@dimen/_52sdp"
     android:layout_width="match_parent"
+    android:gravity="center_vertical"
     android:orientation="horizontal">
+
+    <!-- Avatar with an edit badge on the top left and the account type badge on the bottom right.
+         Tapping it opens the skin manager. -->
+    <FrameLayout
+        android:id="@+id/account_avatar_container"
+        android:layout_width="@dimen/_40sdp"
+        android:layout_height="@dimen/_40sdp"
+        android:layout_marginStart="@dimen/_8sdp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:contentDescription="@string/skin_editor_edit_button">
+
+        <ImageView
+            android:id="@+id/account_avatar"
+            android:layout_width="@dimen/_30sdp"
+            android:layout_height="@dimen/_30sdp"
+            android:layout_gravity="center"
+            android:scaleType="fitXY"
+            tools:src="@mipmap/ic_launcher"
+            tools:ignore="ContentDescription" />
+
+        <ImageView
+            android:id="@+id/edit_account_button"
+            android:layout_width="@dimen/_14sdp"
+            android:layout_height="@dimen/_14sdp"
+            android:layout_gravity="top|start"
+            android:background="@drawable/bg_avatar_badge"
+            android:padding="@dimen/_2sdp"
+            android:src="@drawable/ic_px_edit"
+            android:visibility="gone"
+            tools:ignore="ContentDescription" />
+
+        <ImageView
+            android:id="@+id/account_type_badge"
+            android:layout_width="@dimen/_14sdp"
+            android:layout_height="@dimen/_14sdp"
+            android:layout_gravity="bottom|end"
+            android:background="@drawable/bg_avatar_badge"
+            android:padding="@dimen/_2sdp"
+            android:visibility="gone"
+            tools:ignore="ContentDescription" />
+    </FrameLayout>
 
     <fr.spse.extended_view.ExtendedTextView
         android:id="@+id/account_item"
@@ -20,24 +64,8 @@
         app:drawableEndSize="@dimen/_30sdp"
 
         tools:text="HELLO THERE"
-        tools:drawableStart="@mipmap/ic_launcher"
-
-
         tools:ignore="RtlSymmetry" />
 
-    <!-- Skin/cape editor, hidden for the "add account" row -->
-    <ImageView
-        android:id="@+id/edit_account_button"
-        android:layout_width="@dimen/_44sdp"
-        android:layout_height="match_parent"
-        android:background="?attr/selectableItemBackground"
-        android:contentDescription="@string/skin_editor_edit_button"
-        android:src="@drawable/ic_px_edit"
-        android:padding="@dimen/padding_moderate"
-        android:visibility="gone"
-        />
-
-    <!-- Fun fact, if I put an Image button, the spinner fails to put an onclick listener on the extended view -->
     <ImageView
         android:id="@+id/delete_account_button"
         android:layout_width="@dimen/_52sdp"
@@ -49,4 +77,3 @@
         />
 
 </LinearLayout>
-

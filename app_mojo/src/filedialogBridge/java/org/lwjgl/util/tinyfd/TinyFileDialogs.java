@@ -55,6 +55,11 @@ public class TinyFileDialogs {
         }
     }
 
+    private static void logFailure(String what, Throwable error) {
+        System.err.println("[TinyFileDialogs] " + what + (error != null ? ": " + error : ""));
+        if (error != null) error.printStackTrace();
+    }
+
     protected TinyFileDialogs() {
         throw new UnsupportedOperationException();
     }
@@ -86,10 +91,14 @@ public class TinyFileDialogs {
     }
 
     public static void tinyfd_beep() {
-        if (!sNativeLoaded) return;
+        if (!sNativeLoaded) {
+            logFailure("bridge unavailable, dialog dropped", null);
+            return;
+        }
         try {
             bridgeBeep();
         } catch (UnsatisfiedLinkError e) {
+            logFailure("native bridge call failed", e);
             sNativeLoaded = false;
         }
     }
@@ -132,10 +141,14 @@ public class TinyFileDialogs {
             replyToQuery();
             return 1;
         }
-        if (!sNativeLoaded) return 0;
+        if (!sNativeLoaded) {
+            logFailure("bridge unavailable, dialog dropped", null);
+            return 0;
+        }
         try {
             return bridgeMessageBox(title, message, dialogType, iconType, defaultButton);
         } catch (UnsatisfiedLinkError e) {
+            logFailure("native bridge call failed", e);
             sNativeLoaded = false;
             return 0;
         }
@@ -154,11 +167,15 @@ public class TinyFileDialogs {
             replyToQuery();
             return "android";
         }
-        if (!sNativeLoaded) return null;
+        if (!sNativeLoaded) {
+            logFailure("bridge unavailable, dialog dropped", null);
+            return null;
+        }
         // A null default input means a password box in tinyfd terms.
         try {
             return bridgeInputBox(title, message, defaultInput, defaultInput == null);
         } catch (UnsatisfiedLinkError e) {
+            logFailure("native bridge call failed", e);
             sNativeLoaded = false;
             return null;
         }
@@ -177,14 +194,20 @@ public class TinyFileDialogs {
 
     private static String saveFileDialog(String title, String defaultPath, PointerBuffer filterPatterns,
                                          String filterDescription) {
+        System.out.println("[TinyFileDialogs] saveFileDialog requested, title=" + title
+                + ", path=" + defaultPath + ", nativeLoaded=" + sNativeLoaded);
         if (isQuery(title)) {
             replyToQuery();
             return "android";
         }
-        if (!sNativeLoaded) return null;
+        if (!sNativeLoaded) {
+            logFailure("bridge unavailable, dialog dropped", null);
+            return null;
+        }
         try {
             return bridgeSaveFileDialog(title, defaultPath, patternsToStrings(filterPatterns), filterDescription);
         } catch (UnsatisfiedLinkError e) {
+            logFailure("native bridge call failed", e);
             sNativeLoaded = false;
             return null;
         }
@@ -206,16 +229,22 @@ public class TinyFileDialogs {
 
     private static String openFileDialog(String title, String defaultPath, PointerBuffer filterPatterns,
                                          String filterDescription, boolean allowMultiple) {
+        System.out.println("[TinyFileDialogs] openFileDialog requested, title=" + title
+                + ", path=" + defaultPath + ", nativeLoaded=" + sNativeLoaded);
         if (isQuery(title)) {
             replyToQuery();
             return "android";
         }
-        if (!sNativeLoaded) return null;
+        if (!sNativeLoaded) {
+            logFailure("bridge unavailable, dialog dropped", null);
+            return null;
+        }
         try {
             // FileDialogBridge joins multiple picks with '|', the tinyfd separator.
             return bridgeOpenFileDialog(title, defaultPath, patternsToStrings(filterPatterns),
                     filterDescription, allowMultiple);
         } catch (UnsatisfiedLinkError e) {
+            logFailure("native bridge call failed", e);
             sNativeLoaded = false;
             return null;
         }
@@ -230,14 +259,20 @@ public class TinyFileDialogs {
     }
 
     private static String selectFolderDialog(String title, String defaultPath) {
+        System.out.println("[TinyFileDialogs] selectFolderDialog requested, title=" + title
+                + ", path=" + defaultPath + ", nativeLoaded=" + sNativeLoaded);
         if (isQuery(title)) {
             replyToQuery();
             return "android";
         }
-        if (!sNativeLoaded) return null;
+        if (!sNativeLoaded) {
+            logFailure("bridge unavailable, dialog dropped", null);
+            return null;
+        }
         try {
             return bridgeSelectFolderDialog(title, defaultPath);
         } catch (UnsatisfiedLinkError e) {
+            logFailure("native bridge call failed", e);
             sNativeLoaded = false;
             return null;
         }
@@ -278,11 +313,15 @@ public class TinyFileDialogs {
         }
         String initialHex = parsed
                 ? defaultHex : String.format("#%02X%02X%02X", r, g, b);
-        if (!sNativeLoaded) return null;
+        if (!sNativeLoaded) {
+            logFailure("bridge unavailable, dialog dropped", null);
+            return null;
+        }
         String result;
         try {
             result = bridgeColorChooser(title, initialHex);
         } catch (UnsatisfiedLinkError e) {
+            logFailure("native bridge call failed", e);
             sNativeLoaded = false;
             return null;
         }
@@ -318,10 +357,14 @@ public class TinyFileDialogs {
             replyToQuery();
             return 1;
         }
-        if (!sNativeLoaded) return 1;
+        if (!sNativeLoaded) {
+            logFailure("bridge unavailable, dialog dropped", null);
+            return 1;
+        }
         try {
             bridgeNotifyPopup(title, message, iconType);
         } catch (UnsatisfiedLinkError e) {
+            logFailure("native bridge call failed", e);
             sNativeLoaded = false;
         }
         return 1;

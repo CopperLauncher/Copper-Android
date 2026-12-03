@@ -238,10 +238,10 @@ public final class BuiltinFileDialog {
                     == Configuration.ORIENTATION_LANDSCAPE;
             int screenWidth = host.getResources().getDisplayMetrics().widthPixels;
             int screenHeight = host.getResources().getDisplayMetrics().heightPixels;
-            int width = Math.min(dp(host, landscape ? 880 : 640),
-                    Math.round(screenWidth * (landscape ? 0.82f : 0.94f)));
-            int height = landscape ? Math.round(screenHeight * 0.84f)
-                    : Math.min(dp(host, 760), Math.round(screenHeight * 0.82f));
+            int width = Math.min(dp(host, landscape ? 620 : 520),
+                    Math.round(screenWidth * (landscape ? 0.80f : 0.94f)));
+            int height = landscape ? Math.round(screenHeight * 0.96f)
+                    : Math.min(dp(host, 840), Math.round(screenHeight * 0.92f));
             window.setLayout(width, height);
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
@@ -548,7 +548,8 @@ public final class BuiltinFileDialog {
         state.landscapeLayout = config.orientation == Configuration.ORIENTATION_LANDSCAPE;
         state.compactLayout = config.screenWidthDp < 600;
         state.shortScreen = config.screenHeightDp < 480;
-        int padding = dp(host, state.compactLayout ? 12 : state.landscapeLayout ? 14 : 20);
+        state.tightScreen = state.shortScreen || config.screenHeightDp < 640;
+        int padding = dp(host, state.shortScreen ? 8 : state.compactLayout ? 12 : state.landscapeLayout ? 14 : 20);
         root.setPadding(padding, padding, padding, padding);
 
         state.type = type;
@@ -598,7 +599,7 @@ public final class BuiltinFileDialog {
 
         TextView hintView = content.findViewById(R.id.file_manager_dialog_hint);
         String hint = buildHint(host, state, filterDescription);
-        if (!hint.isEmpty() && !state.shortScreen) {
+        if (!hint.isEmpty() && !state.tightScreen) {
             hintView.setText(hint);
             hintView.setVisibility(View.VISIBLE);
         }
@@ -707,46 +708,134 @@ public final class BuiltinFileDialog {
     }
 
     /**
+     * Small screens get 36dp controls and tighter gaps. The fixed header rows used to eat most of
+     * the dialog height, leaving a sliver of a list and pushing the bottom actions out of view.
+     */
+    private static void shrinkControls(Activity host, State state, LinearLayout content) {
+        int size = dp(host, 36);
+        int[] ids = {R.id.file_manager_up, R.id.file_manager_refresh, R.id.file_manager_hidden,
+                R.id.file_manager_new_folder, R.id.file_manager_system, R.id.file_manager_filter,
+                R.id.file_manager_select_all, R.id.file_manager_sort, R.id.file_manager_path,
+                R.id.file_manager_search_pill};
+        for (int id : ids) {
+            View view = content.findViewById(id);
+            if (view == null) continue;
+            ViewGroup.LayoutParams params = view.getLayoutParams();
+            params.height = size;
+            if (view instanceof com.google.android.material.button.MaterialButton
+                    && id != R.id.file_manager_sort) {
+                params.width = size;
+            }
+            view.setLayoutParams(params);
+        }
+        shrinkMargin(content.findViewById(R.id.file_manager_path_row), dp(host, 4));
+        shrinkMargin(content.findViewById(R.id.file_manager_tools_row), dp(host, 4));
+        shrinkMargin(content.findViewById(R.id.file_manager_list_container), dp(host, 4));
+    }
+
+    private static void shrinkMargin(View view, int topMargin) {
+        if (view == null) return;
+        ViewGroup.LayoutParams params = view.getLayoutParams();
+        if (params instanceof ViewGroup.MarginLayoutParams) {
+            ((ViewGroup.MarginLayoutParams) params).topMargin = topMargin;
+            view.setLayoutParams(params);
+        }
+    }
+
+    /**
      * Phones in portrait stack the search field above the tool buttons. Short landscape screens
      * share the title line with them so the list keeps as much height as possible.
      */
     private static void arrangeToolbar(Activity host, State state, LinearLayout content) {
+        if (state.tightScreen) shrinkControls(host, state, content);
         LinearLayout toolsRow = content.findViewById(R.id.file_manager_tools_row);
         View searchPill = content.findViewById(R.id.file_manager_search_pill);
         View toolsScroll = content.findViewById(R.id.file_manager_tools_scroll);
-        if (state.compactLayout) {
-            toolsRow.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams pillParams = (LinearLayout.LayoutParams) searchPill.getLayoutParams();
-            pillParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
-            pillParams.weight = 0;
-            searchPill.setLayoutParams(pillParams);
-            LinearLayout.LayoutParams toolsParams = (LinearLayout.LayoutParams) toolsScroll.getLayoutParams();
-            toolsParams.width = ViewGroup.LayoutParams.MATCH_PARENT;
-            toolsParams.setMarginStart(0);
-            toolsParams.topMargin = dp(host, 8);
-            toolsScroll.setLayoutParams(toolsParams);
-        } else if (state.shortScreen) {
+
+        // Every tool lives in the overflow menu. The buttons stay inflated but out of the layout
+        // because the menu triggers them, so their listeners and state handling are unchanged.
+        toolsRow.removeView(toolsScroll);
+        toolsScroll.setVisibility(View.GONE);
+        content.addView(toolsScroll, 0, new LinearLayout.LayoutParams(0, 0));
+
+        int size = dp(host, state.tightScreen ? 36 : 44);
+        MaterialButton more = new MaterialButton(host, null,
+                com.google.android.material.R.attr.materialIconButtonFilledTonalStyle);
+        more.setIconResource(R.drawable.ic_px_more_vert);
+        more.setIconTint(null);
+        more.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        more.setIconPadding(0);
+        more.setIconSize(dp(host, 20));
+        more.setPadding(0, 0, 0, 0);
+        more.setInsetTop(0);
+        more.setInsetBottom(0);
+        more.setInsetLeft(0);
+        more.setInsetRight(0);
+        more.setMinWidth(0);
+        more.setMinimumWidth(0);
+        more.setMinHeight(0);
+        more.setMinimumHeight(0);
+        more.setContentDescription(host.getString(R.string.file_manager_more));
+        more.setOnClickListener(v -> showMoreMenu(host, state));
+        state.moreButton = more;
+
+        LinearLayout.LayoutParams moreParams = new LinearLayout.LayoutParams(size, size);
+        moreParams.setMarginStart(dp(host, 8));
+
+        if (state.shortScreen && !state.compactLayout) {
             TextView titleView = content.findViewById(R.id.file_manager_dialog_title);
             LinearLayout headerRow = new LinearLayout(host);
             headerRow.setOrientation(LinearLayout.HORIZONTAL);
             headerRow.setGravity(Gravity.CENTER_VERTICAL);
             toolsRow.removeView(searchPill);
-            toolsRow.removeView(toolsScroll);
             content.removeView(toolsRow);
             content.removeView(titleView);
             headerRow.addView(titleView, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            titleView.setMaxWidth(dp(host, 200));
             LinearLayout.LayoutParams pillParams = new LinearLayout.LayoutParams(
-                    dp(host, 200), dp(host, 44));
+                    0, dp(host, 36), 1f);
             pillParams.setMarginStart(dp(host, 8));
             headerRow.addView(searchPill, pillParams);
-            LinearLayout.LayoutParams toolsParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            toolsParams.setMarginStart(dp(host, 8));
-            headerRow.addView(toolsScroll, toolsParams);
+            headerRow.addView(more, moreParams);
             content.addView(headerRow, 0, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            toolsRow.addView(more, moreParams);
         }
+    }
+
+    /** Lists every tool in one popup and forwards the choice to the hidden tool button. */
+    private static void showMoreMenu(Activity host, State state) {
+        PopupMenu menu = new PopupMenu(host, state.moreButton);
+        MaterialButton[] buttons = {state.sortButton, state.hiddenButton, state.newFolderButton,
+                state.systemButton, state.filterButton, state.selectAllButton};
+        for (int i = 0; i < buttons.length; i++) {
+            MaterialButton button = buttons[i];
+            if (button == null || button.getVisibility() == View.GONE) continue;
+            CharSequence title = button == state.sortButton
+                    ? host.getString(R.string.file_manager_sort_menu) + ": " + button.getText()
+                    : button.getContentDescription();
+            MenuItem item = menu.getMenu().add(0, i, i, title != null ? title : "");
+            item.setEnabled(button.isEnabled());
+            if (button == state.filterButton) {
+                item.setCheckable(true);
+                item.setChecked(state.filterEnabled);
+            } else if (button == state.hiddenButton) {
+                item.setCheckable(true);
+                item.setChecked(state.showHidden);
+            }
+        }
+        menu.setOnMenuItemClickListener(item -> {
+            MaterialButton button = buttons[item.getItemId()];
+            if (button == state.sortButton) {
+                showSortMenu(host, state);
+            } else {
+                button.performClick();
+            }
+            return true;
+        });
+        menu.show();
     }
 
     private static String buildHint(Activity host, State state, String filterDescription) {
@@ -2117,7 +2206,7 @@ public final class BuiltinFileDialog {
     }
 
     private static void showSortMenu(Activity host, State state) {
-        PopupMenu menu = new PopupMenu(host, state.sortButton);
+        PopupMenu menu = new PopupMenu(host, state.moreButton != null ? state.moreButton : state.sortButton);
         int[] labels = {R.string.file_manager_sort_name, R.string.file_manager_sort_date,
                 R.string.file_manager_sort_size};
         for (int i = 0; i < labels.length; i++) {
@@ -2337,6 +2426,8 @@ public final class BuiltinFileDialog {
         boolean compactLayout;
         boolean landscapeLayout;
         boolean shortScreen;
+        /** Small phones in any orientation: smaller controls and no hint so the list keeps its height. */
+        boolean tightScreen;
         boolean restricted;
         boolean showHidden = true;
         boolean filterEnabled;
@@ -2375,6 +2466,7 @@ public final class BuiltinFileDialog {
         EditText fileNameInput;
         EditText searchInput;
         MaterialButton sortButton;
+        MaterialButton moreButton;
         String fileName;
         File focusedEntry;
         /** Content folder of the running instance that is open (mods, packs, worlds ...), null elsewhere. */

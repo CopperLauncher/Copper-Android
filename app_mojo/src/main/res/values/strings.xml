@@ -98,6 +98,8 @@
     <string name="file_manager_path_title">Go to location</string>
     <string name="file_manager_path_hint">Absolute folder path</string>
     <string name="file_manager_path_invalid">That folder is unavailable or outside the dialog start folder.</string>
+    <string name="file_manager_more">More actions</string>
+    <string name="file_manager_sort_menu">Sort by</string>
     <string name="file_manager_sort_name">Name</string>
     <string name="file_manager_sort_date">Date</string>
     <string name="file_manager_sort_size">Size</string>
