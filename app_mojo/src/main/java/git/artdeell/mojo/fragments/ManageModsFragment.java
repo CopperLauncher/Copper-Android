@@ -114,7 +114,7 @@ public class ManageModsFragment extends Fragment {
         // content picker's own back button (left pane) already covers "leave this
         // screen" — a second one here was redundant. Portrait opens this full-screen
         // with no picker alongside it, so it keeps its own back button there.
-        if (getParentFragment() instanceof MainMenuFragment) {
+        if (ContentPaneHost.of(this) != null) {
             backButton.setVisibility(View.GONE);
         } else {
             backButton.setOnClickListener(v -> Tools.goBack(requireActivity()));
@@ -214,8 +214,8 @@ public class ManageModsFragment extends Fragment {
 
         String tag = ModsSearchFragment.TAG + ":" + mContentType.name();
         // Landscape: the left pane has to become the browse menu too, not stay on the manage one
-        Fragment parent = getParentFragment();
-        if (parent instanceof MainMenuFragment && ((MainMenuFragment) parent).openBrowseFromManage(args, tag)) {
+        ContentPaneHost paneHost = ContentPaneHost.of(this);
+        if (paneHost != null && paneHost.openBrowseFromManage(args, tag)) {
             return;
         }
 

@@ -1,6 +1,7 @@
 package git.artdeell.mojo;
 
 import git.artdeell.mojo.fragments.ContentDialogFragment;
+import git.artdeell.mojo.fragments.ContentPaneHost;
 import git.artdeell.mojo.fragments.MainMenuFragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import git.artdeell.mojo.utils.ThemeColors;
@@ -748,6 +749,14 @@ public final class Tools {
 
     /** @return the two-pane main menu if it is the current screen of the activity, null otherwise */
     @Nullable
+    /** The two-pane screen content opens in: the content dialog while it is two-pane, else the main menu */
+    @Nullable
+    public static ContentPaneHost getContentPaneHost(FragmentActivity fragmentActivity) {
+        ContentDialogFragment dialog = ContentDialogFragment.current(fragmentActivity);
+        if(dialog != null) return dialog.isTwoPane() ? dialog : null;
+        return getTwoPaneMainMenu(fragmentActivity);
+    }
+
     public static MainMenuFragment getTwoPaneMainMenu(FragmentActivity fragmentActivity) {
         Fragment current = fragmentActivity.getSupportFragmentManager().findFragmentById(R.id.container_fragment);
         if(current instanceof MainMenuFragment && ((MainMenuFragment) current).isTwoPane()) {

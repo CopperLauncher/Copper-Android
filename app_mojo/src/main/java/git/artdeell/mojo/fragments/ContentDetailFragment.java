@@ -121,9 +121,9 @@ public class ContentDetailFragment extends Fragment {
         ContentSession session = new ViewModelProvider(activity).get(ContentSession.class);
         session.open(activity, item, api, contentType, startTab);
 
-        MainMenuFragment mainMenu = Tools.getTwoPaneMainMenu(activity);
-        if (mainMenu != null) {
-            mainMenu.openContentDetail();
+        ContentPaneHost paneHost = Tools.getContentPaneHost(activity);
+        if (paneHost != null) {
+            paneHost.openContentDetail();
         } else {
             Tools.swapFragmentFullScreen(activity, ContentDetailFragment.class, TAG, null);
         }
@@ -139,8 +139,7 @@ public class ContentDetailFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        Fragment parent = getParentFragment();
-        boolean twoPane = parent instanceof MainMenuFragment && ((MainMenuFragment) parent).isTwoPane();
+        boolean twoPane = ContentPaneHost.of(this) != null;
         Bundle arguments = getArguments();
         mMode = twoPane && arguments != null ? arguments.getInt(ARG_MODE, MODE_FULL) : MODE_FULL;
         int layout;

@@ -236,11 +236,12 @@ public final class BuiltinFileDialog {
         if (window != null) {
             boolean landscape = host.getResources().getConfiguration().orientation
                     == Configuration.ORIENTATION_LANDSCAPE;
-            int width = Math.min(dp(host, landscape ? 1200 : 960),
-                    host.getResources().getDisplayMetrics().widthPixels - dp(host, 16));
+            int screenWidth = host.getResources().getDisplayMetrics().widthPixels;
             int screenHeight = host.getResources().getDisplayMetrics().heightPixels;
-            int height = landscape ? screenHeight - dp(host, 16)
-                    : Math.min(dp(host, 900), Math.round(screenHeight * 0.9f));
+            int width = Math.min(dp(host, landscape ? 880 : 640),
+                    Math.round(screenWidth * (landscape ? 0.82f : 0.94f)));
+            int height = landscape ? Math.round(screenHeight * 0.84f)
+                    : Math.min(dp(host, 760), Math.round(screenHeight * 0.82f));
             window.setLayout(width, height);
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
@@ -617,27 +618,7 @@ public final class BuiltinFileDialog {
         listView.setOnItemClickListener((parent, view, position, id) ->
                 adapter.onRowClick(position));
         listView.setOnItemLongClickListener((parent, view, position, id) -> {
-            FileInfo info = adapter.getInfo(position);
-            if (info == null) return true;
-            File entry = info.file;
-            switch (state.type) {
-                case FileDialogBridge.DIALOG_BROWSE:
-                    showEntryActions(host, state, entry);
-                    break;
-                case FileDialogBridge.DIALOG_OPEN_FILE:
-                case DIALOG_IMPORT_FILES:
-                    if (!info.dir) adapter.toggleSelection(entry);
-                    break;
-                case FileDialogBridge.DIALOG_OPEN_FOLDER:
-                    if (info.dir) {
-                        state.focusedEntry = entry.equals(state.focusedEntry) ? null : entry;
-                        adapter.notifyDataSetChanged();
-                        updateSummary(host, state);
-                    }
-                    break;
-                default:
-                    break;
-            }
+            onRowLongClick(host, state, adapter, position);
             return true;
         });
 
@@ -1782,6 +1763,30 @@ public final class BuiltinFileDialog {
                 .show();
     }
 
+    private static void onRowLongClick(Activity host, State state, EntryAdapter adapter, int position) {
+        FileInfo info = adapter.getInfo(position);
+        if (info == null) return;
+        File entry = info.file;
+        switch (state.type) {
+            case FileDialogBridge.DIALOG_BROWSE:
+                showEntryActions(host, state, entry);
+                break;
+            case FileDialogBridge.DIALOG_OPEN_FILE:
+            case DIALOG_IMPORT_FILES:
+                if (!info.dir) adapter.toggleSelection(entry);
+                break;
+            case FileDialogBridge.DIALOG_OPEN_FOLDER:
+                if (info.dir) {
+                    state.focusedEntry = entry.equals(state.focusedEntry) ? null : entry;
+                    adapter.notifyDataSetChanged();
+                    updateSummary(host, state);
+                }
+                break;
+            default:
+                break;
+        }
+    }
+
     /** Works out whether the open folder is one of the content folders of the running instance. */
     private static void updateContentType(State state) {
         state.contentType = null;
@@ -1866,10 +1871,12 @@ public final class BuiltinFileDialog {
     }
 
     private static void navigateTo(Activity host, State state, File directory) {
-        if (directory == null || !directory.isDirectory()) return;
+        if (directory == null) return;
         // Entries of the open folder stay reachable even when they are links pointing elsewhere
         boolean listedChild = state.currentDir != null && !directory.equals(state.currentDir)
                 && pathContains(state.currentDir, directory);
+        // A folder that was just listed was already checked, the second stat can fail on some storage
+        if (!listedChild && !directory.isDirectory()) return;
         if (!isWithinBrowseRoot(state, directory)
                 || (!listedChild && !isAccessibleDirectory(host, directory))) {
             Log.w(TAG, "Blocked navigation outside the allowed locations: "
@@ -2444,6 +2451,7 @@ public final class BuiltinFileDialog {
             FileInfo info = getInfo(position);
             if (info == null) return;
             File entry = info.file;
+            Log.i(TAG, "Row tapped: " + entry.getPath() + " (dir=" + info.dir + ")");
             if (info.dir) {
                 navigateTo(host, state, entry);
                 return;
@@ -2595,6 +2603,12 @@ public final class BuiltinFileDialog {
             }
             body.setBackgroundResource(highlighted
                     ? R.drawable.bg_file_manager_row_selected : R.drawable.bg_file_manager_row);
+            // The row handles its own taps, a list refresh between touch down and up can't swallow them
+            body.setOnClickListener(v -> onRowClick(position));
+            body.setOnLongClickListener(v -> {
+                onRowLongClick(host, state, this, position);
+                return true;
+            });
 
             boolean manage = state.type == FileDialogBridge.DIALOG_BROWSE && state.manageMode;
             boolean pickFiles = (state.type == FileDialogBridge.DIALOG_OPEN_FILE

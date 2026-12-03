@@ -82,7 +82,7 @@ public class ManageWorldsFragment extends Fragment {
         mEmptyState = view.findViewById(R.id.manage_worlds_empty);
 
         // In landscape the content picker next to this pane already has a back button
-        if (getParentFragment() instanceof MainMenuFragment) {
+        if (ContentPaneHost.of(this) != null) {
             back.setVisibility(View.GONE);
         } else {
             back.setOnClickListener(v -> Tools.goBack(requireActivity()));

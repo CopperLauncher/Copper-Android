@@ -256,7 +256,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
 
             // Menu
             gameActionArrayAdapter = new GameMenuAdapter(this, getResources().getStringArray(R.array.menu_ingame),
-                    new int[]{R.drawable.ic_px_power, R.drawable.ic_px_console, R.drawable.ic_px_keyboard,
+                    new int[]{R.drawable.ic_px_power, R.drawable.ic_px_console, R.drawable.ic_px_hash,
                             R.drawable.ic_px_sliders, R.drawable.ic_px_gamepad, R.drawable.ic_px_folder,
                             R.drawable.ic_px_search});
             gameActionClickListener = (parent, view, position, id) -> {

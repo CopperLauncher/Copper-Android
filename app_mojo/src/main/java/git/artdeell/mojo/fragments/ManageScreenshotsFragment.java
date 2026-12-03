@@ -60,7 +60,7 @@ public class ManageScreenshotsFragment extends Fragment {
         mRecycler = view.findViewById(R.id.manage_screenshots_recycler);
         mEmptyState = view.findViewById(R.id.manage_screenshots_empty);
 
-        if (getParentFragment() instanceof MainMenuFragment) {
+        if (ContentPaneHost.of(this) != null) {
             back.setVisibility(View.GONE);
         } else {
             back.setOnClickListener(v -> Tools.goBack(requireActivity()));

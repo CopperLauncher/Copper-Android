@@ -59,7 +59,7 @@ import java.io.File;
  * In landscape it is a two-pane layout: the actions stay in the left sidebar and every screen
  * opened with {@link Tools#swapFragment} shows up in the right pane, which has its own back stack.
  */
-public class MainMenuFragment extends Fragment {
+public class MainMenuFragment extends Fragment implements ContentPaneHost {
     public static final String TAG = "MainMenuFragment";
 
     private mcVersionSpinner mVersionSpinner;

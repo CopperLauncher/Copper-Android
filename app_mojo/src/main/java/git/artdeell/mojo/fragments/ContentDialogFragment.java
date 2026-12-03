@@ -39,12 +39,13 @@ import git.artdeell.mojo.utils.WorldUtils;
  * {@link git.artdeell.mojo.Tools#swapFragmentFullScreen} and
  * {@link git.artdeell.mojo.Tools#removeCurrentFragment} route into this dialog while it is open.
  */
-public class ContentDialogFragment extends DialogFragment {
+public class ContentDialogFragment extends DialogFragment implements ContentPaneHost {
     public static final String TAG = "ContentDialogFragment";
     private static final String ARG_MANAGE = "manage";
     private static final String ARG_TYPE = "type";
     private static final String ARG_WORLD = "world";
     private static final String ARG_FILE = "file";
+    private static final String BACK_BROWSE_FROM_MANAGE = "browse_from_manage";
 
     private boolean mManage;
     private ContentType mType = ContentType.MOD;
@@ -54,6 +55,7 @@ public class ContentDialogFragment extends DialogFragment {
     private View mBar;
     private View mChipScroll;
     private View mFilterButton;
+    private boolean mTwoPane;
     @Nullable private Runnable mOnDismiss;
 
     public static void show(@NonNull FragmentActivity activity, boolean manage, @Nullable ContentType type) {
@@ -139,6 +141,17 @@ public class ContentDialogFragment extends DialogFragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        mTwoPane = view.findViewById(R.id.left_pane_container) != null;
+        if (mTwoPane) {
+            getChildFragmentManager().addOnBackStackChangedListener(this::updateChrome);
+            // Same start as the launcher: the picker on the left, the first screen on the right
+            if (getChildFragmentManager().findFragmentById(R.id.left_pane_container) == null) openPicker();
+            if (savedInstanceState == null) {
+                select(mType);
+                openFileIfAsked();
+            }
+            return;
+        }
         mBar = view.findViewById(R.id.content_host_bar);
         mChipScroll = view.findViewById(R.id.content_host_chips);
         mFilterButton = view.findViewById(R.id.content_host_filter);
@@ -173,10 +186,81 @@ public class ContentDialogFragment extends DialogFragment {
         getChildFragmentManager().addOnBackStackChangedListener(this::updateChrome);
         if (savedInstanceState == null) {
             select(mType);
-            String file = requireArguments().getString(ARG_FILE, null);
-            if (file != null) ContentPageOpener.open(requireActivity(), new File(file), mType, mWorld);
+            openFileIfAsked();
         }
         updateChrome();
+    }
+
+    private void openFileIfAsked() {
+        String file = requireArguments().getString(ARG_FILE, null);
+        if (file != null) ContentPageOpener.open(requireActivity(), new File(file), mType, mWorld);
+    }
+
+    /** Landscape: Manage or Browse Content's picker, in the left pane */
+    private void openPicker() {
+        Bundle args = new Bundle();
+        args.putBoolean(ContentPickerFragment.ARG_MANAGE, mManage);
+        getChildFragmentManager().beginTransaction()
+                .setReorderingAllowed(true)
+                .replace(R.id.left_pane_container, ContentPickerFragment.class, args, ContentPickerFragment.TAG)
+                .commit();
+    }
+
+    @Override
+    public boolean isTwoPane() {
+        return mTwoPane;
+    }
+
+    @Override
+    public void selectContentType(boolean manage, ContentType contentType) {
+        mManage = manage;
+        select(contentType);
+    }
+
+    @Override
+    public void openContentDetail() {
+        if (!mTwoPane) return;
+        FragmentManager manager = getChildFragmentManager();
+        int count = manager.getBackStackEntryCount();
+        if (count > 0 && ContentDetailFragment.TAG.equals(manager.getBackStackEntryAt(count - 1).getName())) return;
+        androidx.fragment.app.FragmentTransaction transaction = manager.beginTransaction().setReorderingAllowed(true);
+        Fragment left = manager.findFragmentById(R.id.left_pane_container);
+        Fragment right = manager.findFragmentById(R.id.right_pane_container);
+        if (left != null) transaction.hide(left);
+        if (right != null) transaction.hide(right);
+        transaction
+                .add(R.id.left_pane_container, ContentDetailFragment.class,
+                        ContentDetailFragment.args(ContentDetailFragment.MODE_LEFT), ContentDetailFragment.TAG)
+                .add(R.id.right_pane_container, ContentDetailFragment.class,
+                        ContentDetailFragment.args(ContentDetailFragment.MODE_RIGHT), ContentDetailFragment.TAG_RIGHT)
+                .addToBackStack(ContentDetailFragment.TAG)
+                .commit();
+    }
+
+    @Override
+    public boolean openBrowseFromManage(@NonNull Bundle searchArgs, @NonNull String tag) {
+        if (!mTwoPane) return false;
+        Bundle pickerArgs = new Bundle();
+        pickerArgs.putBoolean(ContentPickerFragment.ARG_MANAGE, false);
+        pickerArgs.putBoolean(ContentPickerFragment.ARG_FROM_MANAGE, true);
+        getChildFragmentManager().beginTransaction()
+                .setReorderingAllowed(true)
+                .replace(R.id.left_pane_container, ContentPickerFragment.class, pickerArgs, ContentPickerFragment.TAG)
+                .replace(R.id.right_pane_container, ModsSearchFragment.class, searchArgs, tag)
+                .addToBackStack(BACK_BROWSE_FROM_MANAGE)
+                .commit();
+        return true;
+    }
+
+    @Override
+    public void leaveBrowseFromManage() {
+        getChildFragmentManager().popBackStack(BACK_BROWSE_FROM_MANAGE, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+    }
+
+    /** The picker's back button closes the dialog, there is no home screen under it */
+    @Override
+    public void clearRightPane() {
+        dismissAllowingStateLoss();
     }
 
     @Override
@@ -195,9 +279,10 @@ public class ContentDialogFragment extends DialogFragment {
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         int screenWidth = getResources().getDisplayMetrics().widthPixels;
         int screenHeight = getResources().getDisplayMetrics().heightPixels;
-        int width = Math.min(Math.round(density * (landscape ? 1200 : 960)), screenWidth - Math.round(density * 16));
-        int height = landscape ? screenHeight - Math.round(density * 16)
-                : Math.min(Math.round(density * 900), Math.round(screenHeight * 0.9f));
+        int width = Math.min(Math.round(density * (landscape ? 880 : 640)),
+                Math.round(screenWidth * (landscape ? 0.82f : 0.94f)));
+        int height = landscape ? Math.round(screenHeight * 0.84f)
+                : Math.min(Math.round(density * 760), Math.round(screenHeight * 0.82f));
         window.setLayout(width, height);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     }
@@ -281,7 +366,7 @@ public class ContentDialogFragment extends DialogFragment {
 
     /** Type chips and filter belong to the first screen, deeper screens bring their own header. */
     private void updateChrome() {
-        if (mBar == null) return;
+        if (mTwoPane || mBar == null) return;
         FragmentManager manager = getChildFragmentManager();
         boolean root = manager.getBackStackEntryCount() == 0;
         Fragment top = manager.findFragmentById(R.id.right_pane_container);
