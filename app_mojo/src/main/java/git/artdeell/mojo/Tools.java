@@ -747,8 +747,6 @@ public final class Tools {
         }
     }
 
-    /** @return the two-pane main menu if it is the current screen of the activity, null otherwise */
-    @Nullable
     /** The two-pane screen content opens in: the content dialog while it is two-pane, else the main menu */
     @Nullable
     public static ContentPaneHost getContentPaneHost(FragmentActivity fragmentActivity) {
@@ -757,6 +755,8 @@ public final class Tools {
         return getTwoPaneMainMenu(fragmentActivity);
     }
 
+    /** @return the two-pane main menu if it is the current screen of the activity, null otherwise */
+    @Nullable
     public static MainMenuFragment getTwoPaneMainMenu(FragmentActivity fragmentActivity) {
         Fragment current = fragmentActivity.getSupportFragmentManager().findFragmentById(R.id.container_fragment);
         if(current instanceof MainMenuFragment && ((MainMenuFragment) current).isTwoPane()) {
