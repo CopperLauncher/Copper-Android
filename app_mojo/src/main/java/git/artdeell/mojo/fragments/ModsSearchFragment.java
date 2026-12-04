@@ -189,27 +189,45 @@ public class ModsSearchFragment extends Fragment implements ModItemAdapter.Searc
     private void applyPresetArgs() {
         Bundle args = getArguments();
         if (args == null) return;
+        applyPreset(mSearchFilters, mModpackApi, args);
+    }
 
+    /**
+     * The install API and filters of a content page that is opened without the search screen
+     * (tapping an installed file), seeded like the search screen would be for the same arguments.
+     */
+    static ModpackApi createPageApi(@NonNull Context context, @NonNull Bundle args) {
+        SearchFilters filters = new SearchFilters();
+        filters.isModpack = false;
+        String curseforgeApiKey = LauncherPreferences.PREF_DISABLE_CURSEFORGE_API
+                ? null : LauncherPreferences.resolveCurseforgeApiKey(context);
+        ModsInstallApi api = new ModsInstallApi(curseforgeApiKey, filters);
+        api.mActivityContext = context;
+        applyPreset(filters, api, args);
+        return api;
+    }
+
+    private static void applyPreset(SearchFilters filters, ModpackApi api, Bundle args) {
         String contentTypeName = args.getString(ARG_CONTENT_TYPE, null);
         if (contentTypeName != null) {
-            mSearchFilters.contentType = ContentType.valueOf(contentTypeName);
+            filters.contentType = ContentType.valueOf(contentTypeName);
         }
         // Modrinth has no worlds, CurseForge is the only source for them
-        if (!mSearchFilters.contentType.onModrinth()) mSearchFilters.engine = Constants.ENGINE_CURSEFORGE;
+        if (!filters.contentType.onModrinth()) filters.engine = Constants.ENGINE_CURSEFORGE;
         String targetWorld = args.getString(ARG_TARGET_WORLD, null);
-        if (targetWorld != null && !targetWorld.isEmpty() && mModpackApi instanceof ModsInstallApi) {
-            ((ModsInstallApi) mModpackApi).mTargetWorld = targetWorld;
+        if (targetWorld != null && !targetWorld.isEmpty() && api instanceof ModsInstallApi) {
+            ((ModsInstallApi) api).mTargetWorld = targetWorld;
         }
 
         String presetVersion = args.getString(ARG_PRESET_MC_VERSION, null);
         String presetLoader  = args.getString(ARG_PRESET_LOADER,     null);
 
         if (presetVersion != null && !presetVersion.isEmpty()) {
-            mSearchFilters.mcVersion = presetVersion;
+            filters.mcVersion = presetVersion;
         }
-        if (mSearchFilters.contentType == ContentType.MOD
+        if (filters.contentType == ContentType.MOD
                 && presetLoader != null && !presetLoader.isEmpty()) {
-            mSearchFilters.modLoader = presetLoader;
+            filters.modLoader = presetLoader;
         }
     }
 
@@ -663,8 +681,16 @@ public class ModsSearchFragment extends Fragment implements ModItemAdapter.Searc
             final File targetFile = new File(modsDir, fileName);
             final String installedInto = mFilters.contentType == ContentType.DATAPACK ? currentWorld() : null;
 
-            // Each download is a task of its own so several of them can run at the same time
-            final ContentDownloadManager.Task mainTask = ContentDownloadManager.start(fileName);
+            // Each download is a task of its own so several of them can run at the same time.
+            // Starting the same file again would download it twice, so bail out instead.
+            final ContentDownloadManager.Task mainTask = ContentDownloadManager.startOnce(fileName);
+            if (mainTask == null) {
+                Tools.runOnUiThread(() ->
+                        Toast.makeText(context, context.getString(
+                                R.string.content_download_already_running, fileName),
+                                Toast.LENGTH_SHORT).show());
+                return;
+            }
             ContentDownloadManager.run(() -> {
                 try {
                     // Download main mod
@@ -946,7 +972,14 @@ public class ModsSearchFragment extends Fragment implements ModItemAdapter.Searc
             final File savesDir = WorldUtils.getSavesDirectory();
             final File tempZip = new File(Tools.DIR_CACHE, "world_download_" + System.nanoTime() + ".zip");
 
-            final ContentDownloadManager.Task task = ContentDownloadManager.start(title);
+            final ContentDownloadManager.Task task = ContentDownloadManager.startOnce(title);
+            if (task == null) {
+                Tools.runOnUiThread(() ->
+                        Toast.makeText(context, context.getString(
+                                R.string.content_download_already_running, title),
+                                Toast.LENGTH_SHORT).show());
+                return;
+            }
             ContentDownloadManager.run(() -> {
                 try {
                     DownloadUtils.downloadFileTracked(url, tempZip, task::update);

@@ -8,7 +8,6 @@ import static git.artdeell.mojo.prefs.LauncherPreferences.PREF_ENABLE_GYRO;
 import static git.artdeell.mojo.prefs.LauncherPreferences.PREF_SUSTAINED_PERFORMANCE;
 import static git.artdeell.mojo.prefs.LauncherPreferences.PREF_USE_ALTERNATE_SURFACE;
 import static git.artdeell.mojo.prefs.LauncherPreferences.PREF_VIRTUAL_MOUSE_START;
-import static git.artdeell.mojo.prefs.LauncherPreferences.PREF_ZINK_PREFER_SYSTEM_DRIVER;
 
 import android.app.Activity;
 import androidx.appcompat.app.AlertDialog;
@@ -48,6 +47,7 @@ import com.kdt.LoggerView;
 import git.artdeell.mojo.BaseActivity;
 import git.artdeell.mojo.CallbackBridge;
 import git.artdeell.mojo.game.renderer.GameRenderer;
+import git.artdeell.mojo.vulkan.DriverManager;
 import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.KeycodeUtils;
 import git.artdeell.mojo.Logger;
@@ -68,6 +68,8 @@ import git.artdeell.mojo.instances.Instances;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.game.platform.Platform;
 import git.artdeell.mojo.game.platform.backend.DummyBackend;
+import git.artdeell.mojo.game.platform.dialog.BuiltinFileDialog;
+import git.artdeell.mojo.game.platform.dialog.FileDialogBridge;
 import git.artdeell.mojo.game.platform.dialog.FileDialogBridge;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.prefs.QuickSettingSideDialog;
@@ -85,6 +87,7 @@ import java.lang.ref.WeakReference;
 import java.util.Objects;
 
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.fragments.ContentDialogFragment;
 
 public class GameActivity extends BaseActivity implements ControlButtonMenuListener, EditorExitable, ServiceConnection {
     public static final String INTENT_LAUNCH_VERSION = "intent_version";
@@ -97,6 +100,9 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
     private DrawerLayout drawerLayout;
     private ListView navDrawer;
     private View mDrawerPullButton;
+    private FpsCounter mFpsCounter;
+    private String[] mMenuLabels;
+    private boolean mShowFps;
     private GyroControl mGyroControl = null;
     private ControlLayout mControlLayout;
     private HotbarView mHotbarView;
@@ -127,9 +133,9 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             finish();
             return;
         }
-        mGameRenderer = new GameRenderer(instance.getLaunchRenderer());
+        mGameRenderer = new GameRenderer(this, instance.getLaunchRenderer());
 
-        if(!PREF_ZINK_PREFER_SYSTEM_DRIVER) {
+        if(!DriverManager.isSystemDriverPreferred()) {
             mGameRenderer.overrideVulkanDriver();
         }
 
@@ -197,8 +203,8 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             return insets;
         });
 
-        ingameControlsEditorArrayAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_list_item_1, getResources().getStringArray(R.array.menu_customcontrol));
+        ingameControlsEditorArrayAdapter = new GameMenuAdapter(this,
+                getResources().getStringArray(R.array.menu_customcontrol), null);
         ingameControlsEditorListener = (parent, view, position, id) -> {
             switch(position) {
                 case 0: mControlLayout.addControlButton(new ControlData("New")); break;
@@ -252,8 +258,11 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             setTitle("MojoLauncher (" + version + ")");
 
             // Menu
-            gameActionArrayAdapter = new ArrayAdapter<>(this,
-                    android.R.layout.simple_list_item_1, getResources().getStringArray(R.array.menu_ingame));
+            mMenuLabels = getResources().getStringArray(R.array.menu_ingame);
+            gameActionArrayAdapter = new GameMenuAdapter(this, mMenuLabels,
+                    new int[]{R.drawable.ic_px_power, R.drawable.ic_px_console, R.drawable.ic_px_hash,
+                            R.drawable.ic_px_sliders, R.drawable.ic_px_gamepad, R.drawable.ic_px_folder,
+                            R.drawable.ic_px_search, R.drawable.ic_px_speed});
             gameActionClickListener = (parent, view, position, id) -> {
                 switch(position) {
                      case 0: dialogForceClose(GameActivity.this); break;
@@ -261,12 +270,16 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
                      case 2: dialogSendCustomKey(); break;
                      case 3: openQuickSettings(); break;
                      case 4: openCustomControls(); break;
+                     case 5: ContentDialogFragment.show(GameActivity.this, true, null); break;
+                     case 6: ContentDialogFragment.show(GameActivity.this, false, null); break;
+                     case 7: setShowFps(!mShowFps, true); break;
                 }
                 drawerLayout.closeDrawers();
             };
             navDrawer.setAdapter(gameActionArrayAdapter);
             navDrawer.setOnItemClickListener(gameActionClickListener);
             drawerLayout.closeDrawers();
+            setShowFps(getSharedPreferences("game_ui", MODE_PRIVATE).getBoolean("show_fps", false), false);
 
             launcherGLView.setSurfaceReadyListener(() -> {
                 try {
@@ -328,10 +341,34 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         mLoadingScreen = findViewById(R.id.main_loading_screen);
     }
 
+    /** Turns the frame rate readout on the floating settings button on or off. */
+    private void setShowFps(boolean show, boolean save) {
+        mShowFps = show;
+        if (save) getSharedPreferences("game_ui", MODE_PRIVATE).edit().putBoolean("show_fps", show).apply();
+        if (mFpsCounter != null) mFpsCounter.stop();
+        if (show) {
+            mFpsCounter = new FpsCounter(fps -> {
+                if (mDrawerPullButton instanceof git.artdeell.mojo.input.handleview.DrawerPullButton)
+                    ((git.artdeell.mojo.input.handleview.DrawerPullButton) mDrawerPullButton).setFps(fps);
+            });
+            mFpsCounter.start();
+        } else {
+            mFpsCounter = null;
+            if (mDrawerPullButton instanceof git.artdeell.mojo.input.handleview.DrawerPullButton)
+                ((git.artdeell.mojo.input.handleview.DrawerPullButton) mDrawerPullButton).clearFps();
+        }
+        // The adapter is backed by this array, so changing the entry and notifying is enough.
+        if (gameActionArrayAdapter != null && mMenuLabels != null && mMenuLabels.length > 7) {
+            mMenuLabels[7] = getString(show ? R.string.game_menu_hide_fps : R.string.game_menu_show_fps);
+            gameActionArrayAdapter.notifyDataSetChanged();
+        }
+    }
+
     @Override
     public void onResume() {
         super.onResume();
         ContextExecutor.setActivity(this);
+        BuiltinFileDialog.onHostResumed(this);
         if(PREF_ENABLE_GYRO) mGyroControl.enable();
         PLATFORM.setHovered(true);
     }
@@ -366,6 +403,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (mFpsCounter != null) mFpsCounter.stop();
         ContextExecutor.clearActivity();
         FileDialogBridge.cancelAll();
     }
@@ -398,8 +436,6 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-
-        if(FileDialogBridge.handleActivityResult(requestCode, resultCode, data)) return;
 
         if (requestCode == 1 && resultCode == Activity.RESULT_OK) {
             // Reload PREF_DEFAULTCTRL_PATH
@@ -604,5 +640,12 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         if(Tools.isAndroid8OrHigher() && checkCaptureDispatchConditions(ev))
             return launcherGLView.dispatchCapturedPointerEvent(ev);
         else return super.dispatchTrackballEvent(ev);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        BuiltinFileDialog.onRequestPermissionsResult(requestCode, permissions, grantResults);
     }
 }
