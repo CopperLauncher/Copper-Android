@@ -1,0 +1,20 @@
+diff --git a/src/video/SDL_egl.c b/src/video/SDL_egl.c
+index 6af2e73..5a6d65b 100644
+--- a/src/video/SDL_egl.c
++++ b/src/video/SDL_egl.c
+@@ -1276,11 +1276,15 @@ bool SDL_EGL_GetSwapInterval(SDL_VideoDevice *_this, int *interval)
+     return true;
+ }
+ 
++// Counts presented frames so the launcher can show an FPS counter. Read by the launcher through dlsym.
++__attribute__((visibility("default"))) volatile unsigned long long mojo_swap_count = 0;
++
+ bool SDL_EGL_SwapBuffers(SDL_VideoDevice *_this, EGLSurface egl_surface)
+ {
+     if (!_this->egl_data->eglSwapBuffers(_this->egl_data->egl_display, egl_surface)) {
+         return SDL_EGL_SetError("unable to show color buffer in an OS-native window", "eglSwapBuffers");
+     }
++    __atomic_fetch_add(&mojo_swap_count, 1, __ATOMIC_RELAXED);
+     return true;
+ }
+ 

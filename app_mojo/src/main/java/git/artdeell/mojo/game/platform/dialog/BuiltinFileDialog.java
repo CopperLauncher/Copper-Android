@@ -769,8 +769,6 @@ public final class BuiltinFileDialog {
         more.setPadding(0, 0, 0, 0);
         more.setInsetTop(0);
         more.setInsetBottom(0);
-        more.setInsetLeft(0);
-        more.setInsetRight(0);
         more.setMinWidth(0);
         more.setMinimumWidth(0);
         more.setMinHeight(0);

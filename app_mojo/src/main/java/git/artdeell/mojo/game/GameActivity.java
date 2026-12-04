@@ -100,6 +100,9 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
     private DrawerLayout drawerLayout;
     private ListView navDrawer;
     private View mDrawerPullButton;
+    private FpsCounter mFpsCounter;
+    private String[] mMenuLabels;
+    private boolean mShowFps;
     private GyroControl mGyroControl = null;
     private ControlLayout mControlLayout;
     private HotbarView mHotbarView;
@@ -255,10 +258,11 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
             setTitle("MojoLauncher (" + version + ")");
 
             // Menu
-            gameActionArrayAdapter = new GameMenuAdapter(this, getResources().getStringArray(R.array.menu_ingame),
+            mMenuLabels = getResources().getStringArray(R.array.menu_ingame);
+            gameActionArrayAdapter = new GameMenuAdapter(this, mMenuLabels,
                     new int[]{R.drawable.ic_px_power, R.drawable.ic_px_console, R.drawable.ic_px_hash,
                             R.drawable.ic_px_sliders, R.drawable.ic_px_gamepad, R.drawable.ic_px_folder,
-                            R.drawable.ic_px_search});
+                            R.drawable.ic_px_search, R.drawable.ic_px_speed});
             gameActionClickListener = (parent, view, position, id) -> {
                 switch(position) {
                      case 0: dialogForceClose(GameActivity.this); break;
@@ -268,12 +272,14 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
                      case 4: openCustomControls(); break;
                      case 5: ContentDialogFragment.show(GameActivity.this, true, null); break;
                      case 6: ContentDialogFragment.show(GameActivity.this, false, null); break;
+                     case 7: setShowFps(!mShowFps, true); break;
                 }
                 drawerLayout.closeDrawers();
             };
             navDrawer.setAdapter(gameActionArrayAdapter);
             navDrawer.setOnItemClickListener(gameActionClickListener);
             drawerLayout.closeDrawers();
+            setShowFps(getSharedPreferences("game_ui", MODE_PRIVATE).getBoolean("show_fps", false), false);
 
             launcherGLView.setSurfaceReadyListener(() -> {
                 try {
@@ -335,6 +341,29 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         mLoadingScreen = findViewById(R.id.main_loading_screen);
     }
 
+    /** Turns the frame rate readout on the floating settings button on or off. */
+    private void setShowFps(boolean show, boolean save) {
+        mShowFps = show;
+        if (save) getSharedPreferences("game_ui", MODE_PRIVATE).edit().putBoolean("show_fps", show).apply();
+        if (mFpsCounter != null) mFpsCounter.stop();
+        if (show) {
+            mFpsCounter = new FpsCounter(fps -> {
+                if (mDrawerPullButton instanceof git.artdeell.mojo.input.handleview.DrawerPullButton)
+                    ((git.artdeell.mojo.input.handleview.DrawerPullButton) mDrawerPullButton).setFps(fps);
+            });
+            mFpsCounter.start();
+        } else {
+            mFpsCounter = null;
+            if (mDrawerPullButton instanceof git.artdeell.mojo.input.handleview.DrawerPullButton)
+                ((git.artdeell.mojo.input.handleview.DrawerPullButton) mDrawerPullButton).clearFps();
+        }
+        // The adapter is backed by this array, so changing the entry and notifying is enough.
+        if (gameActionArrayAdapter != null && mMenuLabels != null && mMenuLabels.length > 7) {
+            mMenuLabels[7] = getString(show ? R.string.game_menu_hide_fps : R.string.game_menu_show_fps);
+            gameActionArrayAdapter.notifyDataSetChanged();
+        }
+    }
+
     @Override
     public void onResume() {
         super.onResume();
@@ -374,6 +403,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (mFpsCounter != null) mFpsCounter.stop();
         ContextExecutor.clearActivity();
         FileDialogBridge.cancelAll();
     }

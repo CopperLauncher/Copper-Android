@@ -50,6 +50,7 @@ add_library(mojort SHARED
         utils.c
         stdio_is.c
         minibridge.c
+        fps_counter.c
 )
 
 target_include_directories(mojort PRIVATE .)
