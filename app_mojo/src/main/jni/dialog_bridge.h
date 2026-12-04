@@ -121,6 +121,30 @@ static inline char *dialog_java_string_to_utf8(JNIEnv *env, jstring value) {
     return utf8;
 }
 
+// Entry points of the copy of libmojort that FileDialogBridge.nativeInit ran on. That copy is
+// published through the MOJO_DIALOG_API environment variable (a pointer to this struct) so that
+// other libraries of the game process, which may hold a different copy of libmojort or none at
+// all (libSDL3 in GLFW games), can reach the built-in file manager without any JNI of their own.
+#define MOJO_DIALOG_API_ENV "MOJO_DIALOG_API"
+#define MOJO_DIALOG_API_VERSION 1
+
+struct mojo_dialog_api {
+    int version;
+    char *(*open_file)(char const *title, char const *default_path, int pattern_count,
+            char const * const *patterns, char const *filter_description, int allow_multiple);
+    char *(*save_file)(char const *title, char const *default_path, int pattern_count,
+            char const * const *patterns, char const *filter_description);
+    char *(*select_folder)(char const *title, char const *default_path);
+};
+
+char *mojo_tinyfd_openFileDialog(char const *title, char const *default_path,
+        int pattern_count, char const * const *patterns,
+        char const *filter_description, int allow_multiple);
+char *mojo_tinyfd_saveFileDialog(char const *title, char const *default_path,
+        int pattern_count, char const * const *patterns,
+        char const *filter_description);
+char *mojo_tinyfd_selectFolderDialog(char const *title, char const *default_path);
+
 extern JavaVM *g_dialog_vm;
 extern jclass g_dialog_class;
 extern jmethodID g_m_open_file_dialog;

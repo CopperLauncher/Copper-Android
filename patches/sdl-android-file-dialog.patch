@@ -1,0 +1,215 @@
+diff --git a/src/dialog/android/SDL_androiddialog.c b/src/dialog/android/SDL_androiddialog.c
+index 8c41469..1b8d86b 100644
+--- a/src/dialog/android/SDL_androiddialog.c
++++ b/src/dialog/android/SDL_androiddialog.c
+@@ -25,12 +25,198 @@
+ 
+ #ifndef SDL_DIALOG_DISABLED
+ 
++// MojoLauncher: hand file dialogs to the launcher's built-in file manager. libmojort publishes
++// its entry points through the MOJO_DIALOG_API environment variable (see dialog_bridge.h there).
++// This works for every game, including GLFW ones where SDL has no Android runtime of its own.
++#define MOJO_DIALOG_API_ENV "MOJO_DIALOG_API"
++#define MOJO_DIALOG_API_VERSION 1
++#define MOJO_MAX_PATTERNS 64
++
++struct mojo_dialog_api {
++    int version;
++    char *(*open_file)(const char *title, const char *default_path, int pattern_count,
++                       const char *const *patterns, const char *filter_description, int allow_multiple);
++    char *(*save_file)(const char *title, const char *default_path, int pattern_count,
++                       const char *const *patterns, const char *filter_description);
++    char *(*select_folder)(const char *title, const char *default_path);
++};
++
++typedef struct MojoDialogRequest
++{
++    const struct mojo_dialog_api *api;
++    SDL_FileDialogType type;
++    SDL_DialogFileCallback callback;
++    void *userdata;
++    bool allow_many;
++    char *title;
++    char *location;
++    char *description;
++    char *patterns[MOJO_MAX_PATTERNS];
++    int npatterns;
++} MojoDialogRequest;
++
++static const struct mojo_dialog_api *GetMojoDialogApi(void)
++{
++    const char *value = SDL_getenv(MOJO_DIALOG_API_ENV);
++    if (!value || !*value) {
++        return NULL;
++    }
++    const struct mojo_dialog_api *api = (const struct mojo_dialog_api *)(uintptr_t)SDL_strtoull(value, NULL, 16);
++    if (!api || api->version != MOJO_DIALOG_API_VERSION) {
++        return NULL;
++    }
++    return api;
++}
++
++static void FreeMojoDialogRequest(MojoDialogRequest *request)
++{
++    for (int i = 0; i < request->npatterns; i++) {
++        SDL_free(request->patterns[i]);
++    }
++    SDL_free(request->title);
++    SDL_free(request->location);
++    SDL_free(request->description);
++    SDL_free(request);
++}
++
++// SDL patterns look like "png;jpg", tinyfd wants "*.png". A "*" anywhere means every file.
++static void AddMojoPatterns(MojoDialogRequest *request, const SDL_DialogFileFilter *filters, int nfilters, bool *match_all)
++{
++    for (int i = 0; i < nfilters && !*match_all; i++) {
++        if (!filters[i].pattern) {
++            continue;
++        }
++        char *copy = SDL_strdup(filters[i].pattern);
++        if (!copy) {
++            continue;
++        }
++        char *cursor = copy;
++        while (cursor && *cursor) {
++            char *end = SDL_strchr(cursor, ';');
++            if (end) {
++                *end = '\0';
++            }
++            if (SDL_strcmp(cursor, "*") == 0) {
++                *match_all = true;
++                break;
++            }
++            if (*cursor && request->npatterns < MOJO_MAX_PATTERNS) {
++                size_t length = SDL_strlen(cursor) + 3;
++                char *pattern = (char *)SDL_malloc(length);
++                if (pattern) {
++                    SDL_snprintf(pattern, length, "*.%s", cursor);
++                    request->patterns[request->npatterns++] = pattern;
++                }
++            }
++            cursor = end ? end + 1 : NULL;
++        }
++        SDL_free(copy);
++    }
++}
++
++static int SDLCALL MojoDialogThread(void *data)
++{
++    MojoDialogRequest *request = (MojoDialogRequest *)data;
++    const char *const *patterns = (const char *const *)request->patterns;
++    char *result = NULL;
++
++    switch (request->type) {
++    case SDL_FILEDIALOG_SAVEFILE:
++        result = request->api->save_file(request->title, request->location, request->npatterns,
++                                         patterns, request->description);
++        break;
++    case SDL_FILEDIALOG_OPENFOLDER:
++        result = request->api->select_folder(request->title, request->location);
++        break;
++    default:
++        result = request->api->open_file(request->title, request->location, request->npatterns,
++                                         patterns, request->description, request->allow_many ? 1 : 0);
++        break;
++    }
++
++    // The launcher returns a static buffer, copy it before anything else can reuse it.
++    char *copy = (result && result != (char *)1) ? SDL_strdup(result) : NULL;
++    if (!copy || !*copy) {
++        const char *const cancelled[] = { NULL };
++        request->callback(request->userdata, cancelled, -1);
++    } else {
++        // Multiple picks come joined with '|'.
++        int count = 1;
++        if (request->allow_many && request->type == SDL_FILEDIALOG_OPENFILE) {
++            for (const char *c = copy; *c; c++) {
++                if (*c == '|') {
++                    count++;
++                }
++            }
++        }
++        const char **list = (const char **)SDL_calloc((size_t)count + 1, sizeof(char *));
++        if (!list) {
++            const char *const cancelled[] = { NULL };
++            request->callback(request->userdata, cancelled, -1);
++        } else {
++            char *cursor = copy;
++            for (int i = 0; i < count; i++) {
++                list[i] = cursor;
++                char *separator = (count > 1) ? SDL_strchr(cursor, '|') : NULL;
++                if (separator) {
++                    *separator = '\0';
++                    cursor = separator + 1;
++                }
++            }
++            request->callback(request->userdata, list, -1);
++            SDL_free((void *)list);
++        }
++    }
++    SDL_free(copy);
++    FreeMojoDialogRequest(request);
++    return 0;
++}
++
++static bool ShowMojoFileDialog(SDL_FileDialogType type, SDL_DialogFileCallback callback, void *userdata,
++                               const SDL_DialogFileFilter *filters, int nfilters, bool allow_many,
++                               const char *base_folder, const char *title, const struct mojo_dialog_api *api)
++{
++    MojoDialogRequest *request = (MojoDialogRequest *)SDL_calloc(1, sizeof(*request));
++    if (!request) {
++        return false;
++    }
++    request->api = api;
++    request->type = type;
++    request->callback = callback;
++    request->userdata = userdata;
++    request->allow_many = allow_many;
++    request->title = title ? SDL_strdup(title) : NULL;
++    request->location = base_folder ? SDL_strdup(base_folder) : NULL;
++
++    bool match_all = false;
++    AddMojoPatterns(request, filters, nfilters, &match_all);
++    if (match_all) {
++        for (int i = 0; i < request->npatterns; i++) {
++            SDL_free(request->patterns[i]);
++        }
++        request->npatterns = 0;
++    }
++    if (nfilters > 0 && filters[0].name) {
++        request->description = SDL_strdup(filters[0].name);
++    }
++
++    // The dialog blocks until the user answers, keep that off the calling (render) thread.
++    SDL_Thread *thread = SDL_CreateThread(MojoDialogThread, "MojoFileDialog", request);
++    if (!thread) {
++        FreeMojoDialogRequest(request);
++        return false;
++    }
++    SDL_DetachThread(thread);
++    return true;
++}
++
+ void SDL_SYS_ShowFileDialogWithProperties(SDL_FileDialogType type, SDL_DialogFileCallback callback, void *userdata, SDL_PropertiesID props)
+ {
+     SDL_DialogFileFilter *filters = SDL_GetPointerProperty(props, SDL_PROP_FILE_DIALOG_FILTERS_POINTER, NULL);
+     int nfilters = (int) SDL_GetNumberProperty(props, SDL_PROP_FILE_DIALOG_NFILTERS_NUMBER, 0);
+     bool allow_many = SDL_GetBooleanProperty(props, SDL_PROP_FILE_DIALOG_MANY_BOOLEAN, false);
+     const char *base_folder = SDL_GetStringProperty(props, SDL_PROP_FILE_DIALOG_LOCATION_STRING, NULL);
++    const char *title = SDL_GetStringProperty(props, SDL_PROP_FILE_DIALOG_TITLE_STRING, NULL);
+ 
+     if (SDL_GetHint(SDL_HINT_FILE_DIALOG_DRIVER) != NULL) {
+         SDL_SetError("File dialog driver unsupported (don't set SDL_HINT_FILE_DIALOG_DRIVER)");
+@@ -38,6 +224,11 @@ void SDL_SYS_ShowFileDialogWithProperties(SDL_FileDialogType type, SDL_DialogFil
+         return;
+     }
+ 
++    const struct mojo_dialog_api *api = GetMojoDialogApi();
++    if (api && ShowMojoFileDialog(type, callback, userdata, filters, nfilters, allow_many, base_folder, title, api)) {
++        return;
++    }
++
+     if (!Android_JNI_ShowFileDialog(callback, userdata, filters, nfilters, type, allow_many, base_folder)) {
+         // SDL_SetError is already called when it fails
+         callback(userdata, NULL, -1);

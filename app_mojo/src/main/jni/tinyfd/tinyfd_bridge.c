@@ -84,7 +84,28 @@ Java_git_artdeell_mojo_game_platform_dialog_FileDialogBridge_nativeInit(JNIEnv *
         }
     } else {
         LOGI("TinyFD callbacks initialized");
+        static struct mojo_dialog_api api = {
+            MOJO_DIALOG_API_VERSION,
+            mojo_tinyfd_openFileDialog,
+            mojo_tinyfd_saveFileDialog,
+            mojo_tinyfd_selectFolderDialog,
+        };
+        char value[32];
+        snprintf(value, sizeof(value), "%p", (void *) &api);
+        setenv(MOJO_DIALOG_API_ENV, value, 1);
     }
+}
+
+// The game may load its own copy of libmojort (another linker namespace) on which nativeInit never
+// ran. That copy has no Android runtime to call, so it hands the dialog to the initialized copy.
+static const struct mojo_dialog_api *forwarded_api(void) {
+    if (g_dialog_class != NULL) return NULL;
+    char const *value = getenv(MOJO_DIALOG_API_ENV);
+    if (value == NULL) return NULL;
+    const struct mojo_dialog_api *api =
+            (const struct mojo_dialog_api *) (uintptr_t) strtoull(value, NULL, 16);
+    if (api == NULL || api->version != MOJO_DIALOG_API_VERSION) return NULL;
+    return api;
 }
 
 
@@ -294,6 +315,10 @@ char *mojo_tinyfd_saveFileDialog(char const *title, char const *default_path,
         reply_to_query();
         return (char *) 1;
     }
+    const struct mojo_dialog_api *forward = forwarded_api();
+    if (forward != NULL) {
+        return forward->save_file(title, default_path, pattern_count, patterns, filter_description);
+    }
     if (!patterns) pattern_count = 0;
     return file_dialog(1, title, default_path, pattern_count, patterns,
             filter_description, 0, s_save_buffer, sizeof(s_save_buffer));
@@ -306,6 +331,11 @@ char *mojo_tinyfd_openFileDialog(char const *title, char const *default_path,
         reply_to_query();
         return (char *) 1;
     }
+    const struct mojo_dialog_api *forward = forwarded_api();
+    if (forward != NULL) {
+        return forward->open_file(title, default_path, pattern_count, patterns,
+                filter_description, allow_multiple);
+    }
     if (!patterns) pattern_count = 0;
     return file_dialog(0, title, default_path, pattern_count, patterns,
             filter_description, allow_multiple, s_open_buffer, sizeof(s_open_buffer));
@@ -316,6 +346,8 @@ char *mojo_tinyfd_selectFolderDialog(char const *title, char const *default_path
         reply_to_query();
         return (char *) 1;
     }
+    const struct mojo_dialog_api *forward = forwarded_api();
+    if (forward != NULL) return forward->select_folder(title, default_path);
     return file_dialog(2, title, default_path, 0, NULL, NULL, 0,
             s_folder_buffer, sizeof(s_folder_buffer));
 }
