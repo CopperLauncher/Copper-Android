@@ -59,7 +59,7 @@ import java.io.File;
  * In landscape it is a two-pane layout: the actions stay in the left sidebar and every screen
  * opened with {@link Tools#swapFragment} shows up in the right pane, which has its own back stack.
  */
-public class MainMenuFragment extends Fragment {
+public class MainMenuFragment extends Fragment implements ContentPaneHost {
     public static final String TAG = "MainMenuFragment";
 
     private mcVersionSpinner mVersionSpinner;
@@ -270,7 +270,7 @@ public class MainMenuFragment extends Fragment {
             defaultTag = ManageModsFragment.TAG + ":" + ContentType.MOD.name();
         } else {
             defaultFragmentClass = ModsSearchFragment.class;
-            populateModStoreArgs(defaultArgs, ContentType.MOD);
+            populateModStoreArgs(requireContext(), defaultArgs, ContentType.MOD);
             defaultTag = ModsSearchFragment.TAG + ":" + ContentType.MOD.name();
         }
 
@@ -443,7 +443,7 @@ public class MainMenuFragment extends Fragment {
             openPane(ManageModsFragment.class, ManageModsFragment.TAG + ":" + contentType.name(), args);
         } else {
             Bundle args = new Bundle();
-            populateModStoreArgs(args, contentType);
+            populateModStoreArgs(requireContext(), args, contentType);
             openPane(ModsSearchFragment.class, ModsSearchFragment.TAG + ":" + contentType.name(), args);
         }
     }
@@ -452,9 +452,9 @@ public class MainMenuFragment extends Fragment {
      * Builds the arguments for ModsSearchFragment with the saved per-instance filter pre-seeded.
      * The loader filter is only passed for MOD, resource packs and shader packs aren't loader specific.
      */
-    private void populateModStoreArgs(Bundle args, ContentType contentType) {
+    public static void populateModStoreArgs(Context context, Bundle args, ContentType contentType) {
         String instanceKey = Instances.getSelectedInstanceKey();
-        SharedPreferences prefs = requireContext()
+        SharedPreferences prefs = context
                 .getSharedPreferences("mod_filters", Context.MODE_PRIVATE);
 
         String version = prefs.getString("mc_version_" + instanceKey, "");

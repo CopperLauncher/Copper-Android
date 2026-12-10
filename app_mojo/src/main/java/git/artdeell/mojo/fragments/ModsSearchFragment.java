@@ -189,27 +189,45 @@ public class ModsSearchFragment extends Fragment implements ModItemAdapter.Searc
     private void applyPresetArgs() {
         Bundle args = getArguments();
         if (args == null) return;
+        applyPreset(mSearchFilters, mModpackApi, args);
+    }
 
+    /**
+     * The install API and filters of a content page that is opened without the search screen
+     * (tapping an installed file), seeded like the search screen would be for the same arguments.
+     */
+    static ModpackApi createPageApi(@NonNull Context context, @NonNull Bundle args) {
+        SearchFilters filters = new SearchFilters();
+        filters.isModpack = false;
+        String curseforgeApiKey = LauncherPreferences.PREF_DISABLE_CURSEFORGE_API
+                ? null : LauncherPreferences.resolveCurseforgeApiKey(context);
+        ModsInstallApi api = new ModsInstallApi(curseforgeApiKey, filters);
+        api.mActivityContext = context;
+        applyPreset(filters, api, args);
+        return api;
+    }
+
+    private static void applyPreset(SearchFilters filters, ModpackApi api, Bundle args) {
         String contentTypeName = args.getString(ARG_CONTENT_TYPE, null);
         if (contentTypeName != null) {
-            mSearchFilters.contentType = ContentType.valueOf(contentTypeName);
+            filters.contentType = ContentType.valueOf(contentTypeName);
         }
         // Modrinth has no worlds, CurseForge is the only source for them
-        if (!mSearchFilters.contentType.onModrinth()) mSearchFilters.engine = Constants.ENGINE_CURSEFORGE;
+        if (!filters.contentType.onModrinth()) filters.engine = Constants.ENGINE_CURSEFORGE;
         String targetWorld = args.getString(ARG_TARGET_WORLD, null);
-        if (targetWorld != null && !targetWorld.isEmpty() && mModpackApi instanceof ModsInstallApi) {
-            ((ModsInstallApi) mModpackApi).mTargetWorld = targetWorld;
+        if (targetWorld != null && !targetWorld.isEmpty() && api instanceof ModsInstallApi) {
+            ((ModsInstallApi) api).mTargetWorld = targetWorld;
         }
 
         String presetVersion = args.getString(ARG_PRESET_MC_VERSION, null);
         String presetLoader  = args.getString(ARG_PRESET_LOADER,     null);
 
         if (presetVersion != null && !presetVersion.isEmpty()) {
-            mSearchFilters.mcVersion = presetVersion;
+            filters.mcVersion = presetVersion;
         }
-        if (mSearchFilters.contentType == ContentType.MOD
+        if (filters.contentType == ContentType.MOD
                 && presetLoader != null && !presetLoader.isEmpty()) {
-            mSearchFilters.modLoader = presetLoader;
+            filters.modLoader = presetLoader;
         }
     }
 

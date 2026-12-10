@@ -70,9 +70,8 @@ public class ContentPickerFragment extends Fragment {
 
         View backButton = view.findViewById(R.id.content_picker_back);
 
-        Fragment parent = getParentFragment();
-        if (!(parent instanceof MainMenuFragment)) return;
-        MainMenuFragment mainMenuFragment = (MainMenuFragment) parent;
+        ContentPaneHost mainMenuFragment = ContentPaneHost.of(this);
+        if (mainMenuFragment == null) return;
 
         boolean fromManage = getArguments() != null && getArguments().getBoolean(ARG_FROM_MANAGE, false);
         if (backButton != null) backButton.setOnClickListener(

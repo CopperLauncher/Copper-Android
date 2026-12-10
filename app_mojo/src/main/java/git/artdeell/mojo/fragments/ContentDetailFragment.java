@@ -112,12 +112,18 @@ public class ContentDetailFragment extends Fragment {
      */
     public static void open(@NonNull FragmentActivity activity, @NonNull ModItem item,
                             @NonNull ModpackApi api, @Nullable ContentType contentType) {
-        ContentSession session = new ViewModelProvider(activity).get(ContentSession.class);
-        session.open(activity, item, api, contentType);
+        open(activity, item, api, contentType, TAB_VERSIONS);
+    }
 
-        MainMenuFragment mainMenu = Tools.getTwoPaneMainMenu(activity);
-        if (mainMenu != null) {
-            mainMenu.openContentDetail();
+    /** @param startTab the section shown first, one of the ContentSession TAB_ constants */
+    public static void open(@NonNull FragmentActivity activity, @NonNull ModItem item,
+                            @NonNull ModpackApi api, @Nullable ContentType contentType, int startTab) {
+        ContentSession session = new ViewModelProvider(activity).get(ContentSession.class);
+        session.open(activity, item, api, contentType, startTab);
+
+        ContentPaneHost paneHost = Tools.getContentPaneHost(activity);
+        if (paneHost != null) {
+            paneHost.openContentDetail();
         } else {
             Tools.swapFragmentFullScreen(activity, ContentDetailFragment.class, TAG, null);
         }
@@ -133,8 +139,7 @@ public class ContentDetailFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        Fragment parent = getParentFragment();
-        boolean twoPane = parent instanceof MainMenuFragment && ((MainMenuFragment) parent).isTwoPane();
+        boolean twoPane = ContentPaneHost.of(this) != null;
         Bundle arguments = getArguments();
         mMode = twoPane && arguments != null ? arguments.getInt(ARG_MODE, MODE_FULL) : MODE_FULL;
         int layout;
@@ -200,8 +205,9 @@ public class ContentDetailFragment extends Fragment {
         if (mMode == MODE_FULL) {
             setupTabs(view);
             // The versions are what the screen is mostly opened for
-            if (savedInstanceState != null) mTab = savedInstanceState.getInt(STATE_TAB, TAB_VERSIONS);
-            else mTab = TAB_VERSIONS;
+            int startTab = mSession.getStartTab();
+            if (savedInstanceState != null) mTab = savedInstanceState.getInt(STATE_TAB, startTab);
+            else mTab = startTab;
             selectTab(mTab);
         } else {
             // The left pane buttons pick the section, it starts on the versions

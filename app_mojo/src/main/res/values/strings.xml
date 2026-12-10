@@ -98,6 +98,8 @@
     <string name="file_manager_path_title">Go to location</string>
     <string name="file_manager_path_hint">Absolute folder path</string>
     <string name="file_manager_path_invalid">That folder is unavailable or outside the dialog start folder.</string>
+    <string name="file_manager_more">More actions</string>
+    <string name="file_manager_sort_menu">Sort by</string>
     <string name="file_manager_sort_name">Name</string>
     <string name="file_manager_sort_date">Date</string>
     <string name="file_manager_sort_size">Size</string>
@@ -168,6 +170,13 @@
     <string name="file_manager_select_copy_destination">Choose where to copy</string>
     <string name="file_manager_open_item">Open</string>
     <string name="file_manager_open_folder">Open folder</string>
+    <string name="content_page_finding">Looking up the page…</string>
+    <string name="content_page_not_found">No page found for this file</string>
+    <string name="file_manager_browse_content">Browse %s</string>
+    <string name="file_manager_manage_content">Manage %s</string>
+    <string name="file_manager_system_picker">Open Android file picker</string>
+    <string name="file_manager_system_failed">Couldn\'t open the Android file picker</string>
+    <string name="file_manager_system_folder_unsupported">That folder can\'t be used directly. Pick one from internal storage or an SD card.</string>
     <string name="file_manager_root_downloads">Downloads</string>
     <string name="file_manager_root_documents">Documents</string>
     <string name="file_manager_root_pictures">Pictures</string>
@@ -234,6 +243,8 @@
 
     <!-- MainActivity: Menu advanced controls -->
     <string name="control_forceclose">Force close</string>
+    <string name="game_menu_show_fps">Show FPS</string>
+    <string name="game_menu_hide_fps">Hide FPS</string>
     <string name="control_viewout">Log output</string>
     <string name="control_adebug">Input Debug</string>
     <string name="control_customkey">Send custom keycode</string>

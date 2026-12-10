@@ -22,6 +22,9 @@ jobs:
         with:
           submodules: true
 
+      - name: Apply submodule patches
+        run: ./patches/apply.sh
+
       - name: Get LTW
         uses: dawidd6/action-download-artifact@v6
         continue-on-error: true
