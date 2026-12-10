@@ -58,12 +58,11 @@ If you are building on Windows:
 - [x] Out-of-the box 1.21.5 support
 - [x] mrpack/CurseForge zip import
 - [x] LTW: enable compute shader/image extensions
+- [x] LTW: resolve issues with Create
 - [x] Add Mod/Content manager & browser
 - [x] Add option to share logs to mclo.gs
 - [x] Make the launcher fully m3
-- [x] MS skin manager
-- [ ] Ely.by skin manager (idk how ely.by api works but I will try)
-- [ ] LTW: resolve issues with Create
+- [x] Online and Offline account skin manager
 - [ ] LTW: switch to a color-renderable format for framebuffers
 - [ ] Modpack management tool
 - [ ] MMC-compatible instance import
