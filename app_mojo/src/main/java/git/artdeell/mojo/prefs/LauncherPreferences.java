@@ -19,7 +19,9 @@ import git.artdeell.mojo.multirt.MultiRTUtils;
 import git.artdeell.mojo.utils.GpuUtils;
 import git.artdeell.mojo.utils.JREUtils;
 
+import java.io.File;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 
 import git.artdeell.mojo.R;
 
@@ -59,12 +61,12 @@ public class LauncherPreferences {
     public static boolean PREF_FORCE_VSYNC = false;
 
     public static boolean PREF_USE_ANGLE = false;
+    public static boolean PREF_USE_SYSTEM_ANGLE = false;
 
     public static boolean PREF_BUTTON_ALL_CAPS = true;
     public static boolean PREF_DUMP_SHADERS = false;
     public static float PREF_DEADZONE_SCALE = 1f;
     public static boolean PREF_BIG_CORE_AFFINITY = false;
-    public static boolean PREF_ZINK_PREFER_SYSTEM_DRIVER = false;
     public static boolean PREF_VERIFY_MANIFEST = true;
     public static String PREF_DOWNLOAD_SOURCE = "default";
     public static boolean PREF_SKIP_NOTIFICATION_PERMISSION_CHECK = false;
@@ -81,11 +83,19 @@ public class LauncherPreferences {
     public static boolean PREF_DISABLE_BLOCKLIST = false;
     public static String PREF_VULKAN_DRIVER = null;
 
+    /** Experimental: when true, CurseForge is left out of content searches and Modrinth is used alone,
+     *  since its API can be noticeably slower than Modrinth's. */
+    public static boolean PREF_DISABLE_CURSEFORGE_API = false;
+    /** Experimental: user-supplied CurseForge API key, used instead of the bundled one when non-empty. */
+    public static String PREF_CURSEFORGE_API_KEY_OVERRIDE = "";
+
     public static void loadPreferences(Context ctx) {
         //Required for CTRLDEF_FILE and MultiRT
         Tools.initStorageConstants(ctx);
         boolean isDevicePowerful = isDevicePowerful(ctx);
 
+        PREF_DISABLE_CURSEFORGE_API = DEFAULT_PREF.getBoolean("disableCurseforgeApi", false);
+        PREF_CURSEFORGE_API_KEY_OVERRIDE = DEFAULT_PREF.getString("curseforgeApiKeyOverride", "");
         PREF_RENDERER = DEFAULT_PREF.getString("renderer", "opengles2");
         PREF_BUTTONSIZE = DEFAULT_PREF.getInt("buttonscale", 100);
         PREF_MOUSESCALE = DEFAULT_PREF.getInt("mousescale", 100)/100f;
@@ -111,11 +121,11 @@ public class LauncherPreferences {
         PREF_GYRO_INVERT_Y = DEFAULT_PREF.getBoolean("gyroInvertY", false);
         PREF_FORCE_VSYNC = DEFAULT_PREF.getBoolean("force_vsync", isDevicePowerful);
         PREF_USE_ANGLE = DEFAULT_PREF.getBoolean("use_angle", false);
+        PREF_USE_SYSTEM_ANGLE = DEFAULT_PREF.getBoolean("use_system_angle", false);
         PREF_BUTTON_ALL_CAPS = DEFAULT_PREF.getBoolean("buttonAllCaps", true);
         PREF_DUMP_SHADERS = DEFAULT_PREF.getBoolean("dump_shaders", false);
         PREF_DEADZONE_SCALE = ((float) DEFAULT_PREF.getInt("gamepad_deadzone_scale", 100))/100f;
         PREF_BIG_CORE_AFFINITY = DEFAULT_PREF.getBoolean("bigCoreAffinity", false);
-        PREF_ZINK_PREFER_SYSTEM_DRIVER = DEFAULT_PREF.getBoolean("zinkPreferSystemDriver", !hasVulkanDrivers());
         PREF_DOWNLOAD_SOURCE = DEFAULT_PREF.getString("downloadSource", "default");
         PREF_VERIFY_MANIFEST = DEFAULT_PREF.getBoolean("verifyManifest", true);
         PREF_SKIP_NOTIFICATION_PERMISSION_CHECK = DEFAULT_PREF.getBoolean(PREF_KEY_SKIP_NOTIFICATION_CHECK, false);
@@ -129,7 +139,18 @@ public class LauncherPreferences {
         PREF_BUTTON_TRANSPARENCY = (short) DEFAULT_PREF.getInt("buttonTransparency", 100);
         PREF_UBWC_WORKAROUND = DEFAULT_PREF.getBoolean("ubwcWorkaround", false);
         PREF_DISABLE_BLOCKLIST = DEFAULT_PREF.getBoolean("disableServerBlocklist", true);
-        PREF_VULKAN_DRIVER = DEFAULT_PREF.getString("customVulkanDriver", null);
+        // The old separate zinkPreferSystemDriver switch is migrated into the
+        // driver selection: it won over any driver choice back then, so an
+        // explicitly enabled switch maps to the system driver here
+        String storedDriver = DEFAULT_PREF.getString("customVulkanDriver", null);
+        if (DEFAULT_PREF.contains("zinkPreferSystemDriver")
+                && DEFAULT_PREF.getBoolean("zinkPreferSystemDriver", false)) {
+            storedDriver = "system";
+        } else if (storedDriver == null && !hasVulkanDrivers()) {
+            // fresh install on a device without a bundled driver: system driver
+            storedDriver = "system";
+        }
+        PREF_VULKAN_DRIVER = storedDriver;
 
         String argLwjglLibname = "-Dorg.lwjgl.opengl.libname=";
         for (String arg : JREUtils.parseJavaArguments(PREF_CUSTOM_JAVA_ARGS)) {
@@ -233,5 +254,17 @@ public class LauncherPreferences {
 
     public static boolean hasVulkanDrivers() {
         return GpuUtils.getGlInfo().isAdreno();
+    }
+
+    /**
+     * Resolves the CurseForge API key to use: the one the user entered in the experimental
+     * settings if they've set one, otherwise the bundled default. Callers that can skip
+     * CurseForge entirely should check PREF_DISABLE_CURSEFORGE_API before resolving a key.
+     */
+    public static String resolveCurseforgeApiKey(Context ctx) {
+        if (PREF_CURSEFORGE_API_KEY_OVERRIDE != null && !PREF_CURSEFORGE_API_KEY_OVERRIDE.trim().isEmpty()) {
+            return PREF_CURSEFORGE_API_KEY_OVERRIDE.trim();
+        }
+        return ctx.getString(R.string.curseforge_api_key);
     }
 }

@@ -18,6 +18,7 @@ import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.tasks.AsyncAssetManager;
 import git.artdeell.mojo.utils.FileUtils;
 import git.artdeell.mojo.utils.LocaleUtils;
+import git.artdeell.mojo.utils.ThemeManager;
 
 import java.io.File;
 import java.io.PrintStream;
@@ -73,6 +74,7 @@ public class MojoApplication extends Application {
 		
 		try {
 			super.onCreate();
+			ThemeManager.init(this);
 			if(Tools.checkStorageRoot(this)){
 				// Implicitly initializes early constants and storage constants.
 				// Required to run the main activity properly.

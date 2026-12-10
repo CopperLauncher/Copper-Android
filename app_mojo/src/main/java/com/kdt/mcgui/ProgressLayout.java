@@ -1,6 +1,7 @@
 package com.kdt.mcgui;
 
 
+import git.artdeell.mojo.utils.ThemeColors;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -40,6 +41,8 @@ public class ProgressLayout extends ConstraintLayout implements View.OnClickList
     public static final String INSTANCE_INSTALL = "instance_install";
     public static final String DATA_MIGRATION = "data_migration";
     public static final String DRIVER_INSTALL = "driver_install";
+    /** Summary of the content downloads that run at the same time, see ContentDownloadManager */
+    public static final String DOWNLOAD_CONTENT = "download_content";
 
     public ProgressLayout(@NonNull Context context) {
         super(context);
@@ -75,6 +78,10 @@ public class ProgressLayout extends ConstraintLayout implements View.OnClickList
         }
     }
 
+    private boolean isLandscape() {
+        return getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+    }
+
     public boolean hasProcesses(){
         return ProgressKeeper.getTaskCount() > 0;
     }
@@ -85,7 +92,7 @@ public class ProgressLayout extends ConstraintLayout implements View.OnClickList
         mLinearLayout = findViewById(R.id.progress_linear_layout);
         mTaskNumberDisplayer = findViewById(R.id.progress_textview);
         mFlipArrow = findViewById(R.id.progress_flip_arrow);
-        setBackgroundColor(getResources().getColor(R.color.background_bottom_bar));
+        setBackgroundColor(ThemeColors.surfaceContainerHigh(getContext()));
         setOnClickListener(this);
     }
 
@@ -133,7 +140,9 @@ public class ProgressLayout extends ConstraintLayout implements View.OnClickList
     }
 
     @Override
-    public boolean onUpdateTaskCount(int tc) {
+    public boolean onUpdateTaskCount(int taskCount) {
+        // In landscape the indicator next to the settings button shows what runs, this bar stays hidden
+        final int tc = isLandscape() ? 0 : taskCount;
         post(()->{
             if(tc > 0) {
                 mTaskNumberDisplayer.setText(getContext().getString(R.string.progresslayout_tasks_in_progress, tc));

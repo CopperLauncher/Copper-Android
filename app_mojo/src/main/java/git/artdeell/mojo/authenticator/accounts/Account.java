@@ -15,6 +15,7 @@ import java.net.URL;
 import android.graphics.Bitmap;
 
 import androidx.annotation.Keep;
+import androidx.annotation.Nullable;
 
 import com.google.gson.JsonParseException;
 
@@ -34,6 +35,12 @@ public class Account {
     private transient Bitmap mFaceCache;
 
     protected Account() {}
+
+    /** @return the file this account is stored in, or null for ephemeral accounts */
+    @Nullable
+    public File getSaveLocation() {
+        return mSaveLocation;
+    }
 
     public void updateSkinFace() {
         String skinFaceUrlTemplate = authType.skinUrl;
@@ -57,6 +64,25 @@ public class Account {
             // Skin refresh limit, no internet connection, etc...
             // Simply ignore updating skin face
             Log.w("SkinLoader", "Could not update skin face", e);
+        }
+    }
+
+    /**
+     * Re-renders the face from a skin PNG the user has just uploaded. The skin face services cache
+     * for a while, so downloading it again right after an upload would still give the old head.
+     */
+    public void updateSkinFace(byte[] skinPng) {
+        if(authType.skinUrl == null && authType != AuthType.LOCAL) return;
+        Bitmap skinBitmap = BitmapFactory.decodeByteArray(skinPng, 0, skinPng.length);
+        if(skinBitmap == null) return;
+        Bitmap skinFace = new SkinHeadRenderer().render(100, skinBitmap);
+        skinBitmap.recycle();
+        if(skinFace == null) return;
+        try(FileOutputStream fileOutputStream = new FileOutputStream(getSkinFaceFile())) {
+            skinFace.compress(Bitmap.CompressFormat.WEBP, 90, fileOutputStream);
+            mFaceCache = null;
+        } catch (IOException e) {
+            Log.w("SkinLoader", "Could not save the new skin face", e);
         }
     }
 
@@ -89,7 +115,7 @@ public class Account {
      }
 
     public Bitmap getSkinFace(){
-        if(isLocal()) return null;
+        if(isLocal() && authType != AuthType.LOCAL) return null;
         File skinFaceFile = getSkinFaceFile();
         if(!skinFaceFile.exists()) return null;
         if(mFaceCache == null) {
@@ -98,7 +124,16 @@ public class Account {
         return mFaceCache;
     }
 
+    /** Drops the saved avatar, used when a local account has no skin selected anymore */
+    public void clearSkinFace() {
+        //noinspection ResultOfMethodCallIgnored
+        getSkinFaceFile().delete();
+        mFaceCache = null;
+    }
+
     private File getSkinFaceFile() {
-        return new File(Tools.DIR_CACHE,  "skin-face-" + profileId +"-"+authType.name() + ".webp");
+        // Local accounts all share the same empty profile id, so the name tells them apart
+        String id = authType == AuthType.LOCAL ? username : profileId;
+        return new File(Tools.DIR_CACHE,  "skin-face-" + id +"-"+authType.name() + ".webp");
     }
 }
