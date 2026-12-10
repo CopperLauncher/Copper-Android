@@ -106,38 +106,8 @@ public class CurseforgeApi implements ModpackApi{
         ArrayList<ModItem> modItemList = new ArrayList<>(dataArray.size());
         for(int i = 0; i < dataArray.size(); i++) {
             JsonObject dataElement = dataArray.get(i).getAsJsonObject();
-            JsonElement allowModDistribution = dataElement.get("allowModDistribution");
-            // Gson automatically casts null to false, which leans to issues
-            // So, only check the distribution flag if it is non-null
-            boolean restricted = !allowModDistribution.isJsonNull() && !allowModDistribution.getAsBoolean();
-            // For modpacks, skip restricted entries entirely (same as before)
-            // For individual mods, keep them so we can show the CF website dialog
-            if (restricted && searchFilters.isModpack) {
-                Log.i("CurseforgeApi", "Skipping modpack "+dataElement.get("name").getAsString() + " because curseforge sucks");
-                continue;
-            }
-            JsonObject logo = dataElement.getAsJsonObject("logo");
-            String thumbnailUrl = (logo != null && logo.has("thumbnailUrl") && !logo.get("thumbnailUrl").isJsonNull())
-                    ? logo.get("thumbnailUrl").getAsString() : "";
-            ModItem modItem = new ModItem(Constants.SOURCE_CURSEFORGE,
-                    searchFilters.isModpack,
-                    dataElement.get("id").getAsString(),
-                    dataElement.get("name").getAsString(),
-                    dataElement.get("summary").getAsString(),
-                    thumbnailUrl);
-            modItem.isRestricted = restricted;
-            modItem.downloads = GsonJsonUtils.getLongSafe(dataElement, "downloadCount", -1);
-            modItem.favorites = GsonJsonUtils.getLongSafe(dataElement, "thumbsUpCount", -1);
-            // Capture the mod page URL from CF API for use in restriction dialog
-            JsonObject links = dataElement.getAsJsonObject("links");
-            if (links != null && links.has("websiteUrl") && !links.get("websiteUrl").isJsonNull()) {
-                modItem.websiteUrl = links.get("websiteUrl").getAsString();
-            } else {
-                // Fallback using slug if available, otherwise numeric id
-                String slug = dataElement.has("slug") && !dataElement.get("slug").isJsonNull()
-                        ? dataElement.get("slug").getAsString() : modItem.id;
-                modItem.websiteUrl = "https://www.curseforge.com/minecraft/mc-mods/" + slug;
-            }
+            ModItem modItem = toModItem(dataElement, searchFilters.isModpack);
+            if (modItem == null) continue;
             modItemList.add(modItem);
         }
         if(curseforgeSearchResult == null) curseforgeSearchResult = new CurseforgeSearchResult();
@@ -540,5 +510,46 @@ public class CurseforgeApi implements ModpackApi{
             this.sha1Hash = getSha1FromModData(fileMetadata);
             this.size = fileMetadata.get("fileLength").getAsLong();
         }
+    }
+
+    /**
+     * Turns a CurseForge mod json into a list item.
+     * @return null for a restricted modpack, those can't be installed
+     */
+    @Nullable
+    public static ModItem toModItem(JsonObject dataElement, boolean isModpack) {
+        JsonElement allowModDistribution = dataElement.get("allowModDistribution");
+        // Gson automatically casts null to false, which leans to issues
+        // So, only check the distribution flag if it is non-null
+        boolean restricted = !allowModDistribution.isJsonNull() && !allowModDistribution.getAsBoolean();
+        // For modpacks, skip restricted entries entirely (same as before)
+        // For individual mods, keep them so we can show the CF website dialog
+        if (restricted && isModpack) {
+            Log.i("CurseforgeApi", "Skipping modpack "+dataElement.get("name").getAsString() + " because curseforge sucks");
+            return null;
+        }
+        JsonObject logo = dataElement.getAsJsonObject("logo");
+        String thumbnailUrl = (logo != null && logo.has("thumbnailUrl") && !logo.get("thumbnailUrl").isJsonNull())
+                ? logo.get("thumbnailUrl").getAsString() : "";
+        ModItem modItem = new ModItem(Constants.SOURCE_CURSEFORGE,
+                isModpack,
+                dataElement.get("id").getAsString(),
+                dataElement.get("name").getAsString(),
+                dataElement.get("summary").getAsString(),
+                thumbnailUrl);
+        modItem.isRestricted = restricted;
+        modItem.downloads = GsonJsonUtils.getLongSafe(dataElement, "downloadCount", -1);
+        modItem.favorites = GsonJsonUtils.getLongSafe(dataElement, "thumbsUpCount", -1);
+        // Capture the mod page URL from CF API for use in restriction dialog
+        JsonObject links = dataElement.getAsJsonObject("links");
+        if (links != null && links.has("websiteUrl") && !links.get("websiteUrl").isJsonNull()) {
+            modItem.websiteUrl = links.get("websiteUrl").getAsString();
+        } else {
+            // Fallback using slug if available, otherwise numeric id
+            String slug = dataElement.has("slug") && !dataElement.get("slug").isJsonNull()
+                    ? dataElement.get("slug").getAsString() : modItem.id;
+            modItem.websiteUrl = "https://www.curseforge.com/minecraft/mc-mods/" + slug;
+        }
+        return modItem;
     }
 }

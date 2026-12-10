@@ -95,6 +95,7 @@ public class ContentSession extends ViewModel {
     /* The section shown in the right pane of the landscape layout, picked with the left pane buttons */
     private final MutableLiveData<Integer> mSelectedTab = new MutableLiveData<>(TAB_VERSIONS);
 
+    private int mStartTab = TAB_VERSIONS;
     private ModItem mItem;
     private ModpackApi mApi;
     private ContentType mContentType;
@@ -121,7 +122,14 @@ public class ContentSession extends ViewModel {
      */
     public void open(@NonNull Context context, @NonNull ModItem item, @NonNull ModpackApi api,
                      @Nullable ContentType contentType) {
+        open(context, item, api, contentType, TAB_VERSIONS);
+    }
+
+    /** @param startTab the section shown first, one of the TAB_ constants */
+    public void open(@NonNull Context context, @NonNull ModItem item, @NonNull ModpackApi api,
+                     @Nullable ContentType contentType, int startTab) {
         final int token = ++mToken;
+        mStartTab = startTab;
         mItem = item;
         mApi = api;
         mContentType = contentType;
@@ -138,7 +146,7 @@ public class ContentSession extends ViewModel {
         mShowAll = false;
         mCanShowAll = api instanceof UnfilteredVersionsProvider;
 
-        mSelectedTab.setValue(TAB_VERSIONS);
+        mSelectedTab.setValue(startTab);
         mVersions.setValue(versionsState(Status.LOADING));
         mInfo.setValue(new InfoState(Status.LOADING, null));
         mChangelog.setValue(new ChangelogState(Collections.emptyList(), false, true, false));
@@ -298,6 +306,9 @@ public class ContentSession extends ViewModel {
     public LiveData<InfoState> getInfo() { return mInfo; }
     public LiveData<ChangelogState> getChangelog() { return mChangelog; }
     public LiveData<Integer> getSelectedTab() { return mSelectedTab; }
+
+    /** The section the content was opened on */
+    public int getStartTab() { return mStartTab; }
 
     public void setSelectedTab(int tab) {
         Integer current = mSelectedTab.getValue();
