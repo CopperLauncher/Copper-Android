@@ -170,6 +170,29 @@ public abstract class QuickSettingSideDialog extends com.kdt.SideDialogView {
 
         updateGyroVisibility(mOriginalGyroEnabled);
         updateGestureVisibility(mOriginalGestureDisabled);
+
+        bindValueInput(R.id.editResolution_textView, mResolutionText, mResolutionBar,
+                R.integer.resolution_seekbar_min, 100);
+        bindValueInput(R.id.editGyro_textView, mGyroSensitivityText, mGyroSensitivityBar,
+                R.integer.gyro_speed_seekbar_min, integer(R.integer.gyro_speed_seekbar_max));
+        bindValueInput(R.id.editMouseSpeed_textView, mMouseSpeedText, mMouseSpeedBar,
+                R.integer.mouse_speed_seekbar_min, integer(R.integer.mouse_speed_seekbar_max));
+        bindValueInput(R.id.editGestureDelay_textView, mGestureDelayText, mGestureDelayBar,
+                R.integer.gesture_delay_seekbar_min, integer(R.integer.gesture_delay_seekbar_max));
+        bindValueInput(R.id.buttonTransparency_textView, mTransparencyText, mTransparencyBar, 0, 100);
+    }
+
+    private int integer(int resource) {
+        return mDialogContent.getResources().getInteger(resource);
+    }
+
+    private void bindValueInput(int titleId, TextView valueView, CustomSeekbar bar, int minResource, int max) {
+        TextView titleView = mDialogContent.findViewById(titleId);
+        int min = minResource == 0 ? 0 : integer(minResource);
+        View.OnClickListener listener = v -> SliderValueDialog.show(v.getContext(), titleView.getText(),
+                bar.getProgress(), min, max, bar::setProgress);
+        titleView.setOnClickListener(listener);
+        valueView.setOnClickListener(listener);
     }
 
     private static void setSeekTextMillisecond(TextView target, int value) {

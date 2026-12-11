@@ -38,6 +38,8 @@ public class LocalLoginFragment extends Fragment {
                 return;
             }
 
+            // A double tap must not create the account twice
+            v.setEnabled(false);
             ExtraCore.setValue(ExtraConstants.MOJANG_LOGIN_TODO, new String[]{
                     mUsernameEditText.getText().toString(), "" });
 

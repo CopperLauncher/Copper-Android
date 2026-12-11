@@ -11,6 +11,16 @@
 
     <!-- Resolution settings -->
     <TextView
+        android:id="@+id/quickSlider_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/slider_tap_hint_values"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
         android:id="@+id/editResolution_textView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -20,7 +30,7 @@
         android:text="@string/mcl_setting_title_resolution_scaler"
 
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@id/quickSlider_hint" />
 
     <com.kdt.CustomSeekbar
         android:id="@+id/editResolution_seekbar"

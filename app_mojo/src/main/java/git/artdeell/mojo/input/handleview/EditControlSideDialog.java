@@ -34,6 +34,7 @@ import git.artdeell.mojo.input.buttons.ControlInterface;
 import git.artdeell.mojo.utils.CropperUtils;
 import git.artdeell.mojo.utils.interfaces.SimpleItemSelectedListener;
 import git.artdeell.mojo.utils.interfaces.SimpleSeekBarListener;
+import git.artdeell.mojo.prefs.SliderValueDialog;
 import git.artdeell.mojo.utils.interfaces.SimpleTextWatcher;
 
 import java.util.List;
@@ -469,6 +470,11 @@ public class EditControlSideDialog extends SideDialogView {
         });
 
 
+        bindValueInput(mStrokeWidthTextView, mStrokePercentTextView, mStrokeWidthSeekbar);
+        bindValueInput(mCornerRadiusTextView, mCornerRadiusPercentTextView, mCornerRadiusSeekbar);
+        bindValueInput(mDialogContent.findViewById(R.id.editButtonOpacity_textView),
+                mAlphaPercentTextView, mAlphaSeekbar);
+
         for (int i = 0; i < mKeycodeSpinners.length; ++i) {
             int finalI = i;
             mKeycodeTextviews[i].setOnClickListener(v -> mKeycodeSpinners[finalI].performClick());
@@ -578,4 +584,9 @@ public class EditControlSideDialog extends SideDialogView {
         mCurrentlyEditedButton.getControlView().addOnLayoutChangeListener(mLayoutChangedListener);
     }
 
+
+    private void bindValueInput(TextView title, TextView value, SeekBar bar) {
+        SliderValueDialog.attach(title, title.getText(), bar, 0);
+        SliderValueDialog.attach(value, title.getText(), bar, 0);
+    }
 }

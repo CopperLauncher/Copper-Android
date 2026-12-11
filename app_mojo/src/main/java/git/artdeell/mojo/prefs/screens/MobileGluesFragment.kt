@@ -28,6 +28,7 @@ import git.artdeell.mojo.mobileglues.settings.MGConfig
 import git.artdeell.mojo.mobileglues.settings.MultidrawSettings
 import git.artdeell.mojo.mobileglues.settings.NoErrorConfig
 import git.artdeell.mojo.mobileglues.settings.SpinnerOption
+import git.artdeell.mojo.prefs.SliderValueDialog
 import kotlinx.coroutines.launch
 
 /**
@@ -287,7 +288,7 @@ class MobileGluesFragment : LauncherPreferenceFragment() {
         val base = ramBytes?.let { GlslCacheScale.baseCeiling(it) } ?: GlslCacheScale.MIN_UPPER_BOUND_MIB.toInt()
         val ceiling = maxOf(base, current)
 
-        seek.max = GlslCacheScale.STEPS
+        seek.max = GlslCacheScale.steps(ceiling)
         seek.progress = GlslCacheScale.positionFor(current, ceiling)
         valueView.text = cacheLabel(current)
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -300,6 +301,15 @@ class MobileGluesFragment : LauncherPreferenceFragment() {
 
             override fun onStopTrackingTouch(bar: SeekBar) = Unit
         })
+
+        valueView.setOnClickListener {
+            val shown = controller.config.value?.glslCache?.mebibytesOrZero ?: return@setOnClickListener
+            SliderValueDialog.show(requireContext(), getString(R.string.option_glsl_cache), shown, 0, ceiling) { value ->
+                controller.setGlslCacheMebibytes(value)
+                seek.progress = GlslCacheScale.positionFor(value, ceiling)
+                valueView.text = cacheLabel(value)
+            }
+        }
 
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.option_glsl_cache)

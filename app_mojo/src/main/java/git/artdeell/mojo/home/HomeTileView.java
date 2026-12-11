@@ -1,5 +1,7 @@
 package git.artdeell.mojo.home;
 
+import android.animation.AnimatorInflater;
+import android.animation.StateListAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
@@ -85,6 +87,26 @@ final class HomeTileView extends ViewGroup {
         else if (type == HomeTileType.INSTANCE) buildInstance();
         else buildAction();
         applyStyle();
+        applyPressAnimator();
+    }
+
+    /** Tiles use the same press effect as the buttons, it follows the animation settings */
+    private void applyPressAnimator() {
+        if (mType == HomeTileType.SEPARATOR || mType == HomeTileType.TEXT) return;
+        StateListAnimator animator = null;
+        TypedValue value = new TypedValue();
+        if (!mEditing && getContext().getTheme().resolveAttribute(R.attr.copperPressAnimator, value, true)
+                && value.resourceId != 0) {
+            animator = AnimatorInflater.loadStateListAnimator(getContext(), value.resourceId);
+        }
+        setStateListAnimator(animator);
+        // Dropping an animator in the middle of a press would leave the tile scaled or faded
+        if (animator == null) {
+            setScaleX(1f);
+            setScaleY(1f);
+            setRotation(0f);
+            setAlpha(1f);
+        }
     }
 
     private int dp(float value) {
@@ -240,6 +262,7 @@ final class HomeTileView extends ViewGroup {
     void setEditing(boolean editing) {
         if (mEditing == editing) return;
         mEditing = editing;
+        applyPressAnimator();
         invalidate();
     }
 

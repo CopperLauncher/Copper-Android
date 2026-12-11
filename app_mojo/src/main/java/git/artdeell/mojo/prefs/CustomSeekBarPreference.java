@@ -5,6 +5,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Color;
+import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.View;
 import android.widget.SeekBar;
@@ -74,8 +75,20 @@ public class CustomSeekBarPreference extends SeekBarPreference {
         // The preference is not selectable (so the slider keeps working), which makes the
         // framework mark the row as non-clickable. Make it clickable again for the row itself;
         // touches on the slider are still consumed by the slider.
-        view.itemView.setClickable(mRowClickListener != null);
-        view.itemView.setOnClickListener(mRowClickListener == null ? null : v -> mRowClickListener.onRowClick(this));
+        view.itemView.setClickable(true);
+        view.itemView.setOnClickListener(v -> {
+            if (!isEnabled()) return;
+            if (mRowClickListener != null) mRowClickListener.onRowClick(this);
+            else SliderValueDialog.show(getContext(), getTitle(), getValue(), mMin, getMax(), this::setValue);
+        });
+
+        TextView summaryView = (TextView) view.findViewById(android.R.id.summary);
+        if (summaryView != null) {
+            CharSequence summary = getSummary();
+            String hint = getContext().getString(R.string.slider_tap_hint);
+            summaryView.setVisibility(View.VISIBLE);
+            summaryView.setText(TextUtils.isEmpty(summary) ? hint : summary + "\n" + hint);
+        }
 
         mTextView = (TextView) view.findViewById(R.id.seekbar_value);
         mTextView.setTextAlignment(View.TEXT_ALIGNMENT_TEXT_START);

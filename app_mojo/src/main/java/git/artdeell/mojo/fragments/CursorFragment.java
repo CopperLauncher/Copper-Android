@@ -32,6 +32,7 @@ import git.artdeell.mojo.R;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.prefs.LauncherPreferences;
+import git.artdeell.mojo.prefs.SliderValueDialog;
 import git.artdeell.mojo.utils.cursor.AnimatedCursorDrawable;
 import git.artdeell.mojo.utils.cursor.CursorParser;
 import git.artdeell.mojo.utils.cursor.CursorStyle;
@@ -179,6 +180,11 @@ public class CursorFragment extends Fragment {
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {}
         });
+
+        SliderValueDialog.attach(mTxtSizeVal, getString(R.string.cursor_size_label), mSeekBarSize, 20);
+        mTxtSliderValue.setOnClickListener(v -> SliderValueDialog.show(v.getContext(),
+                mTxtSliderTitle.getText(), mSeekBrushOrThreshold.getProgress(), 1,
+                mSeekBrushOrThreshold.getMax(), mSeekBrushOrThreshold::setProgress));
 
         // Test pad touchscreen drags
         mCursorTestPad.setOnTouchListener((v, event) -> {

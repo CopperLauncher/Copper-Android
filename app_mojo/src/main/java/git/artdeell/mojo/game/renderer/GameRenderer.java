@@ -54,6 +54,7 @@ public class GameRenderer {
     private final static String TAG = "Renderer";
     private final static String FALLBACK_RENDERER = GL4ES_RENDERER;
     private RenderSpec currentRenderer;
+    private String openGlLibrary = "libGLMojo.so";
     private Map<String, String> environment = new HashMap<>();
 
     public GameRenderer(Context context, String currentRenderer) {
@@ -206,9 +207,16 @@ public class GameRenderer {
         if (!currentRenderer.setupRenderer()) {
             Log.e(TAG, "Failed to setup renderer " + currentRenderer.name() + ", falling back to " + FALLBACK_RENDERER);
             // Hopefully (yes, it's going to be fun if it returns null for the fallback renderer. Shouldn't happen though)
+            openGlLibrary = "libGLMojo.so";
             return getKnownRenderer(FALLBACK_RENDERER).setupRenderer();
         }
+        openGlLibrary = currentRenderer.openGlLibrary();
         return true;
+    }
+
+    /** @return the OpenGL library of the renderer that was set up, see {@link RenderSpec#openGlLibrary()} */
+    public String getOpenGlLibrary() {
+        return openGlLibrary;
     }
 
     /**

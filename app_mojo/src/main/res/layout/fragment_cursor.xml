@@ -177,6 +177,13 @@
                 android:layout_marginTop="8dp"
                 android:max="280"
                 android:progress="80" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/slider_tap_hint_values"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- Interactive Test Zone Touchpad -->
@@ -323,6 +330,13 @@
                     android:layout_height="wrap_content"
                     android:max="150"
                     android:progress="45" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/slider_tap_hint_values"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <!-- Actions row: Undo, Cancel, Save -->

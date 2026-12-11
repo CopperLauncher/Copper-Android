@@ -56,6 +56,14 @@ public interface RenderSpec {
     String library();
 
     /**
+     * @return the library LWJGL loads the OpenGL functions from. libGLMojo.so stands for the
+     * library given to MojoExec in {@link #setupRenderer()}
+     */
+    default String openGlLibrary() {
+        return "libGLMojo.so";
+    }
+
+    /**
      * Optional library path if the renderer is linked with libs outside of the launcher native directory
      * @return String (or null if the extra search path is not needed)
      */
