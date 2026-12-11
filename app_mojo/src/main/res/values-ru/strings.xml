@@ -2,7 +2,7 @@
 <resources>
     <!-- <string name="control_more3"></string>
       <string name="control_more4"></string> -->
-    <string name="app_short_name">Copper</string>
+    <string name="app_short_name">Orbital</string>
     <string name="login_online_username_hint">Имя пользователя</string>
     <string name="login_online_login_label">Войти</string>
     <string name="hint_control_mapping">Нажмите на иконку шестерёнки ⚙, чтобы открыть меню действий.\nВыберите кнопку, чтобы удалить её или скопировать;\nизменить её свойства, размер или привязанные клавиши.</string>
@@ -192,7 +192,7 @@
     <string name="pedit_java_runtime">Среда выполнения Java</string>
     <string name="pedit_renderer">Визуализатор</string>
     <string name="notif_channel_name">Общее</string>
-    <string name="lazy_service_default_title">Активная служба Copper</string>
+    <string name="lazy_service_default_title">Активная служба Orbital</string>
     <string name="mcl_setting_veroption_installed">Установленные</string>
     <string name="use_global_default">(Как везде)</string>
     <string name="default_control">Раскладка управления</string>
