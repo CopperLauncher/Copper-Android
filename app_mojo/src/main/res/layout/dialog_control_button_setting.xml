@@ -383,6 +383,16 @@
 
     <!-- STROKE WIDTH -->
     <TextView
+        android:id="@+id/editSlider_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/slider_tap_hint_values"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/editStrokeColor_textView" />
+
+    <TextView
         android:id="@+id/editStrokeWidth_textView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -393,7 +403,7 @@
 
 
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/editStrokeColor_textView" />
+        app:layout_constraintTop_toBottomOf="@id/editSlider_hint" />
 
     <SeekBar
         android:id="@+id/editStrokeWidth_seekbar"

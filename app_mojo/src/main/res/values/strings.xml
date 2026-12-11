@@ -701,6 +701,23 @@
     <string name="preference_theme_color_dialog_hint">Pick any color. The launcher theme is generated from it.</string>
     <string name="preference_theme_color_hex">Hex color</string>
     <string name="preference_theme_color_reset">Reset</string>
+    <string name="preference_theme_color_lightness">Lightness</string>
+    <string name="preference_theme_color_darkness">Darkness</string>
+    <string name="preference_theme_color_templates">Templates</string>
+    <string name="theme_template_copper">Copper</string>
+    <string name="theme_template_crimson">Crimson</string>
+    <string name="theme_template_sunset">Sunset</string>
+    <string name="theme_template_gold">Gold</string>
+    <string name="theme_template_forest">Forest</string>
+    <string name="theme_template_mint">Mint</string>
+    <string name="theme_template_ocean">Ocean</string>
+    <string name="theme_template_midnight">Midnight</string>
+    <string name="theme_template_lavender">Lavender</string>
+    <string name="theme_template_rose">Rose</string>
+    <string name="theme_template_amoled">AMOLED</string>
+    <string name="slider_value_range">Enter a number from %1$d to %2$d</string>
+    <string name="slider_tap_hint">Tap here to type a value</string>
+    <string name="slider_tap_hint_values">Tap a value or its name to type it</string>
 
     <!-- MG-ES (MobileGlues) renderer settings -->
     <string name="preference_renderer_mobileglues_settings">MobileGlues Renderer Settings</string>

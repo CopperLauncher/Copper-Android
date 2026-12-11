@@ -5,10 +5,12 @@ import android.util.Log;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.game.renderer.RenderSpec;
+import git.artdeell.mojo.utils.JREUtils;
 import git.artdeell.mojo.utils.plugins.PluginManager;
 import git.artdeell.mojo.utils.plugins.RendererPlugin;
 
 import java.io.File;
+import java.util.Locale;
 import java.util.Map;
 
 import git.artdeell.mojoexec.MojoExec;
@@ -31,8 +33,23 @@ public class PluginRenderSpec implements RenderSpec {
 
     public boolean compatibleDevice(Context context) {
         RendererPlugin resolved = resolve(context);
-        return resolved != null && resolved.resolveEglPath() != null
-                && new File(resolved.resolveEglPath()).exists();
+        if (resolved == null || resolved.resolveEglPath() == null) return false;
+        String glPath = resolved.resolveGlPath();
+        if (glPath == null || !new File(glPath).exists()) return false;
+        return resolved.usesSystemEgl() || new File(resolved.resolveEglPath()).exists();
+    }
+
+    /**
+     * V1 plugins like Krypton Wrapper pair their own GL library with the system EGL, then LWJGL
+     * has to load the GL functions from that library and not from the EGL one.
+     */
+    @Override
+    public String openGlLibrary() {
+        if (plugin != null) {
+            String glPath = plugin.resolveGlPath();
+            if (glPath != null && !glPath.equals(plugin.resolveEglPath())) return glPath;
+        }
+        return RenderSpec.super.openGlLibrary();
     }
 
     public String name() {
@@ -69,10 +86,10 @@ public class PluginRenderSpec implements RenderSpec {
             if ("POJAV_RENDERER".equals(e.getKey())) continue;
             envMap.put(e.getKey(), e.getValue());
         }
-        String eglPath = resolved.resolveEglPath();
-        String glPath = resolved.resolveGlPath();
-        if (eglPath != null && !envMap.containsKey("LIBGL_EGL")) envMap.put("LIBGL_EGL", eglPath);
-        if (glPath != null && !envMap.containsKey("LIBGL_GLES")) envMap.put("LIBGL_GLES", glPath);
+        // LIBGL_GLES is left alone: it names the GLES driver under a wrapper, not the wrapper itself
+        if (!resolved.usesSystemEgl() && !envMap.containsKey("LIBGL_EGL")) {
+            envMap.put("LIBGL_EGL", resolved.resolveEglPath());
+        }
     }
 
     public boolean setupRenderer() {
@@ -89,6 +106,23 @@ public class PluginRenderSpec implements RenderSpec {
         }
         String eglPath = plugin.resolveEglPath();
         if (eglPath == null) return false;
-        return MojoExec.prepareEgl(eglPath, true, false, 0);
+        boolean useGles = usesGles(plugin);
+        return MojoExec.prepareEgl(eglPath, !plugin.usesSystemEgl(), useGles,
+                useGles ? glesVersion(plugin) : 0);
+    }
+
+    /** Mesa based plugins give desktop OpenGL contexts, the others are wrappers over OpenGL ES */
+    private static boolean usesGles(RendererPlugin plugin) {
+        String id = plugin.rendererId.toLowerCase(Locale.ROOT);
+        String gl = new File(plugin.glLibrary).getName().toLowerCase(Locale.ROOT);
+        return !(id.contains("zink") || id.contains("mesa") || id.contains("virgl")
+                || id.contains("freedreno") || id.contains("panfrost") || id.contains("desktop")
+                || gl.startsWith("libosmesa") || gl.equals("libgl.so") || gl.equals("libglxshim.so"));
+    }
+
+    private static int glesVersion(RendererPlugin plugin) {
+        String version = plugin.env.get("LIBGL_ES");
+        if (version != null && version.startsWith("2")) return 2;
+        return JREUtils.getDetectedVersion() >= 3 ? 3 : 2;
     }
 }

@@ -95,10 +95,20 @@ public class RendererPlugin {
         return resolveLibrary(glLibrary);
     }
 
+    /**
+     * @return the path of a library of the plugin. A name the plugin doesn't ship, like the
+     * system libEGL.so, is returned as it is so the linker can find it.
+     */
     public String resolveLibrary(String library) {
         if (library == null) return null;
-        if (library.startsWith("/")) return library;
-        return new File(nativeLibraryDir, library).getAbsolutePath();
+        // "/libfoo.so" also means a library next to the others of the plugin
+        File bundled = new File(nativeLibraryDir, library);
+        return bundled.exists() ? bundled.getAbsolutePath() : library;
+    }
+
+    /** @return whether the EGL library is the one of the system and not part of the plugin */
+    public boolean usesSystemEgl() {
+        return !resolveEglPath().startsWith("/");
     }
 
     public String tag() {

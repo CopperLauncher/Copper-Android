@@ -92,6 +92,8 @@ import java.util.Set;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+
+import git.artdeell.mojo.prefs.SliderValueDialog;
 import java.util.regex.Pattern;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -309,11 +311,25 @@ public final class BuiltinFileDialog {
                     ViewGroup.LayoutParams.WRAP_CONTENT));
             ui.bars[i] = bar;
             ui.values[i] = value;
+            View.OnClickListener typeValue = v -> SliderValueDialog.show(host, label.getText(),
+                    bar.getProgress(), 0, 255, typed -> {
+                        int[] channels = {Color.red(ui.rgb), Color.green(ui.rgb), Color.blue(ui.rgb)};
+                        channels[Arrays.asList(ui.bars).indexOf(bar)] = typed;
+                        ui.setColor(Color.rgb(channels[0], channels[1], channels[2]), true);
+                    });
+            label.setOnClickListener(typeValue);
+            value.setOnClickListener(typeValue);
             LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             rowParams.topMargin = dp(host, i == 0 ? 8 : 0);
             box.addView(row, rowParams);
         }
+
+        TextView tapHint = new TextView(host);
+        tapHint.setText(git.artdeell.mojo.R.string.slider_tap_hint_values);
+        tapHint.setTextSize(12f);
+        tapHint.setTextColor(MaterialColors.getColor(tapHint, R.attr.colorOnSurfaceVariant));
+        box.addView(tapHint);
 
         int[] palette = {0xE53935, 0xFB8C00, 0xFDD835, 0x43A047, 0x00ACC1,
                 0x1E88E5, 0x8E24AA, 0xFFFFFF, 0x9E9E9E, 0x000000};

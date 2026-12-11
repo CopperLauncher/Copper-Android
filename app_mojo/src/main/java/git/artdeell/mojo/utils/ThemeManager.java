@@ -32,6 +32,12 @@ public final class ThemeManager {
     public static final String PREF_THEME_MODE = "theme_mode";
     public static final String PREF_COLOR_SOURCE = "color_source";
     public static final String PREF_CUSTOM_COLOR = "theme_custom_color";
+    /** -2 (deeper accent colors) to 2 (lighter ones), 0 is the plain palette */
+    public static final String PREF_CUSTOM_LIGHTNESS = "theme_custom_lightness";
+    /** 0 (plain backgrounds) to 4 (darkest) */
+    public static final String PREF_CUSTOM_DARKNESS = "theme_custom_darkness";
+    public static final int MAX_LIGHTNESS = 2;
+    public static final int MAX_DARKNESS = 4;
     public static final String PREF_FORCE_LANDSCAPE = "force_landscape";
     /** The launcher opens in landscape until the user turns this off */
     public static final boolean DEFAULT_FORCE_LANDSCAPE = true;
@@ -79,6 +85,9 @@ public final class ThemeManager {
             int color = preferences.getInt(PREF_CUSTOM_COLOR, DEFAULT_CUSTOM_COLOR);
             int overlay = getOverlayForColor(activity, color);
             if (overlay != 0) activity.getTheme().applyStyle(overlay, true);
+            applyTones(activity, color,
+                    preferences.getInt(PREF_CUSTOM_LIGHTNESS, 0),
+                    preferences.getInt(PREF_CUSTOM_DARKNESS, 0));
         }
     }
 
@@ -89,10 +98,48 @@ public final class ThemeManager {
         if (force) activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
     }
 
+    /** Puts the lightness and darkness variants on top of the hue palette */
+    private static void applyTones(Activity activity, int color, int lightness, int darkness) {
+        int accent = 0;
+        if (lightness <= -2) accent = R.array.theme_accent_deeper;
+        else if (lightness == -1) accent = R.array.theme_accent_deep;
+        else if (lightness == 1) accent = R.array.theme_accent_light;
+        else if (lightness >= 2) accent = R.array.theme_accent_lighter;
+
+        int[] darkArrays = {R.array.theme_dark_1, R.array.theme_dark_2,
+                R.array.theme_dark_3, R.array.theme_dark_4};
+        int dark = darkness > 0 ? darkArrays[Math.min(darkness, MAX_DARKNESS) - 1] : 0;
+
+        for (int array : new int[]{accent, dark}) {
+            if (array == 0) continue;
+            int overlay = getOverlay(activity, array, color);
+            if (overlay != 0) activity.getTheme().applyStyle(overlay, true);
+        }
+    }
+
+    /** The tone an accent color of the palette gets at a lightness, used by the preview */
+    public static int accentTone(int tone, int lightness, boolean night) {
+        if (lightness <= -2) return tone - (night ? 20 : 18);
+        if (lightness == -1) return tone - (night ? 10 : 9);
+        if (lightness == 1) return tone + 6;
+        if (lightness >= 2) return tone + (night ? 11 : 12);
+        return tone;
+    }
+
+    /** The tone of the background at a darkness, used by the preview */
+    public static double backgroundTone(int darkness, boolean night) {
+        if (night) return darkness >= MAX_DARKNESS ? 0 : 6 * (1 - 0.2 * darkness);
+        return 98 - 4.5 * darkness;
+    }
+
     private static int getOverlayForColor(Activity activity, int color) {
+        return getOverlay(activity, R.array.theme_hue_overlays, color);
+    }
+
+    private static int getOverlay(Activity activity, int array, int color) {
         int count = 360 / HUE_STEP;
         int index = (int) Math.round(getHue(color) / HUE_STEP) % count;
-        TypedArray overlays = activity.getResources().obtainTypedArray(R.array.theme_hue_overlays);
+        TypedArray overlays = activity.getResources().obtainTypedArray(array);
         try {
             return overlays.getResourceId(index, 0);
         } finally {

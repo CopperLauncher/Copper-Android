@@ -17,10 +17,14 @@ import androidx.preference.ListPreference;
 import androidx.preference.MultiSelectListPreference;
 import androidx.preference.Preference;
 
+import com.google.android.material.color.DynamicColors;
+
 import git.artdeell.mojo.utils.AnimationManager;
 import git.artdeell.mojo.utils.ThemeManager;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import git.artdeell.mojo.R;
@@ -117,11 +121,32 @@ public class LauncherPreferenceAppearanceFragment extends LauncherPreferenceFrag
     private void setupCustomColorVisibility() {
         ListPreference sourcePreference = requirePreference(ThemeManager.PREF_COLOR_SOURCE, ListPreference.class);
         Preference customColorPreference = requirePreference(ThemeManager.PREF_CUSTOM_COLOR);
+        if (!DynamicColors.isDynamicColorAvailable()) removeWallpaperColors(sourcePreference);
         customColorPreference.setVisible(ThemeManager.SOURCE_CUSTOM.equals(sourcePreference.getValue()));
         sourcePreference.setOnPreferenceChangeListener((preference, newValue) -> {
             customColorPreference.setVisible(ThemeManager.SOURCE_CUSTOM.equals(newValue));
             return true;
         });
+    }
+
+    /** Wallpaper colors need Android 12, without them the choice would silently do nothing */
+    private void removeWallpaperColors(ListPreference preference) {
+        CharSequence[] names = preference.getEntries();
+        CharSequence[] values = preference.getEntryValues();
+        List<CharSequence> keptNames = new ArrayList<>();
+        List<CharSequence> keptValues = new ArrayList<>();
+        for (int i = 0; i < values.length; i++) {
+            if (ThemeManager.SOURCE_DYNAMIC.contentEquals(values[i])) continue;
+            keptNames.add(names[i]);
+            keptValues.add(values[i]);
+        }
+        preference.setEntries(keptNames.toArray(new CharSequence[0]));
+        preference.setEntryValues(keptValues.toArray(new CharSequence[0]));
+        // "dynamic" is the default and looked like the Copper palette here
+        String value = preference.getValue();
+        if (value == null || ThemeManager.SOURCE_DYNAMIC.equals(value)) {
+            preference.setValue(ThemeManager.SOURCE_DEFAULT);
+        }
     }
 
     private void setupAnimationPreference() {

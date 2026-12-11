@@ -161,6 +161,10 @@ class MgController private constructor(context: Context) {
         update { it.copy(glslCache = GlslCacheSize.ofMebibytes(GlslCacheScale.mebibytesAt(position, ceiling))) }
     }
 
+    fun setGlslCacheMebibytes(mebibytes: Int) {
+        update { it.copy(glslCache = GlslCacheSize.ofMebibytes(mebibytes)) }
+    }
+
     fun deleteGlslCache() {
         scope.launch {
             configStore.clearGlslCache().onFailure { cause ->
