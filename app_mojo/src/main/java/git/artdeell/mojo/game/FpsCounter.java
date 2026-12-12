@@ -5,7 +5,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 
 /**
- * Samples the frame counter the patched GLFW and SDL libraries bump on every presented frame
+ * Samples the frame counter of libmojoexec, bumped on every presented frame
  * and reports frames per second a couple of times per second on the main thread.
  */
 public final class FpsCounter {
