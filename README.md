@@ -1,4 +1,4 @@
-<H1 align="center">Copper Launcher</H1>
+<H1 align="center">Orbital Launcher</H1>
 
 <a href="./README_RU.md">Readme на русском</a>
 
@@ -8,19 +8,19 @@
 ![GitHub Downloads](https://img.shields.io/github/downloads/CopperLauncher/Copper-Android/total)
 ![Platform](https://img.shields.io/badge/platform-Android-green)
 ![Min SDK](https://img.shields.io/badge/minSdk-26-blue)
-![Android CI](https://github.com/CopperLauncher/Copper-Android/workflows/Android%20CI/badge.svg)
+![Android CI](https://github.com/Orbital/Orbital-Launcher/workflows/Android%20CI/badge.svg)
 ![Crowdin](https://badges.crowdin.net/pojavlauncher/localized.svg)
 [![Discord](https://img.shields.io/discord/1355213558631366897?color=5865F2&logo=discord&logoColor=white&label=&style=flat)](https://discord.gg/j8GTQv3YvY)
 [![CurseForge](https://img.shields.io/badge/curseforge-maxjubayeryt-orange?logo=curseforge)](https://www.curseforge.com/members/maxjubayeryt/projects)
 [![Modrinth](https://img.shields.io/badge/modrinth-maxjubayeryt-green?logo=modrinth)](https://modrinth.com/user/maxjubayeryt)
 
-* Copper is a launcher, based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher) & [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher), that allows you to play Minecraft: Java Edition on your Android device!
+* Orbital is a launcher, based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher) & [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher), that allows you to play Minecraft: Java Edition on your Android device!
 
 * It can run almost every version of Minecraft, allowing you to use .jar only installers to install modloaders such as [Forge](https://files.minecraftforge.net/) and [Fabric](http://fabricmc.net/) and mods like [OptiFine](https://optifine.net).
 
 ## Navigation
 - [Introduction](#introduction)
-- [Getting Copper](#getting-mojolauncher)
+- [Getting Orbital](#getting-mojolauncher)
 - [Building](#building) 
 - [Current roadmap](#current-roadmap) 
 - [License](#license) 
@@ -28,20 +28,20 @@
 - [Credits & Third party components and their licenses](#credits--third-party-components-and-their-licenses-if-available)
 
 ## Introduction 
-* Copper is a Minecraft: Java Edition launcher for Android based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher) & [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher)
+* Orbital is a Minecraft: Java Edition launcher for Android based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher) & [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher)
 * This launcher can launch almost all available Minecraft versions ranging from rd-132211 to 26.x snapshots (including Combat Test versions). 
 * Modding via Forge and Fabric are also supported. 
 
-## Getting Copper
+## Getting Orbital
 
-You can get Copper via four methods:
+You can get Orbital via four methods:
 
-1. You can get the prebuilt app from the [releases section](https://github.com/CopperLauncher/Copper-android/releases/).
+1. You can get the prebuilt app from the [releases section](https://github.com/OrbitalLauncher/Orbital-Launcher/releases/).
 
 2. You can get it from Google Play by clicking on this badge:
 [![Google Play](https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png)](https://play.google.com/store/apps/details?id=com.maxjubayeryt.copper)
 
-3. You can get early builds from [Github Actions](https://github.com/CopperLauncher/Copper-android/actions).
+3. You can get early builds from [Github Actions](https://github.com/OrbitalLauncher/Orbital-Launcher/actions).
 
 4. You can [build](#building) from source.
 ## Building   
@@ -63,6 +63,7 @@ If you are building on Windows:
 - [x] Add option to share logs to mclo.gs
 - [x] Make the launcher fully m3
 - [x] Online and Offline account skin manager
+- [x] MobileGlues version bumped 2.0.1(I think so?)
 - [ ] LTW: switch to a color-renderable format for framebuffers
 - [ ] Modpack management tool
 - [ ] MMC-compatible instance import
@@ -75,7 +76,7 @@ If you are building on Windows:
 - Probably more, that's why we have a bug tracker ;) 
 
 ## License
-- Copper is licensed under [GNU LGPLv3](https://github.com/CopperLauncher/Copper-android/blob/v3_openjdk/LICENSE).
+- Orbital is licensed under [GNU LGPLv3](https://github.com/Orbital/Orbital-Launcher/blob/v3_openjdk/LICENSE).
 
 ## Contributing
 Contributions are welcome! We appreciate any type of contribution, not only code. For example, you can help the wiki shape up. You can help the [translation](https://mojolauncher.ru/translate/translator.html) too!
