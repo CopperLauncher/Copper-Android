@@ -45,6 +45,22 @@ public final class ThemeManager {
     public static final String SOURCE_DYNAMIC = "dynamic";
     public static final String SOURCE_DEFAULT = "default";
     public static final String SOURCE_CUSTOM = "custom";
+    /** The sources that start with this are one of the ready made looks of {@link #PRESETS} */
+    public static final String SOURCE_PRESET_PREFIX = "preset_";
+
+    /** Ready made looks for the color source list: id, color, lightness, darkness */
+    private static final Object[][] PRESETS = {
+            {"crimson", 0xFFC62828, -1, 0},
+            {"sunset", 0xFFEF6C00, 1, 0},
+            {"gold", 0xFFC9A227, 1, 1},
+            {"forest", 0xFF2E7D32, -1, 1},
+            {"mint", 0xFF26A69A, 2, 0},
+            {"ocean", 0xFF1976D2, 0, 0},
+            {"midnight", 0xFF3949AB, 0, 3},
+            {"lavender", 0xFF7E57C2, 2, 0},
+            {"rose", 0xFFD81B60, 1, 0},
+            {"amoled", 0xFFB87333, 0, 4},
+    };
 
     public static final int DEFAULT_CUSTOM_COLOR = 0xFFB87333;
 
@@ -88,6 +104,15 @@ public final class ThemeManager {
             applyTones(activity, color,
                     preferences.getInt(PREF_CUSTOM_LIGHTNESS, 0),
                     preferences.getInt(PREF_CUSTOM_DARKNESS, 0));
+        } else if (source.startsWith(SOURCE_PRESET_PREFIX)) {
+            for (Object[] preset : PRESETS) {
+                if (!source.equals(SOURCE_PRESET_PREFIX + preset[0])) continue;
+                int color = (int) preset[1];
+                int overlay = getOverlayForColor(activity, color);
+                if (overlay != 0) activity.getTheme().applyStyle(overlay, true);
+                applyTones(activity, color, (int) preset[2], (int) preset[3]);
+                break;
+            }
         }
     }
 

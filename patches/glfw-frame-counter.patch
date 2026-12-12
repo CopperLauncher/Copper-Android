@@ -1,22 +1,12 @@
 diff --git a/src/egl_context.c b/src/egl_context.c
-index 8fecee0..4e59b4d 100644
+index 8fecee0..bd3792a 100644
 --- a/src/egl_context.c
 +++ b/src/egl_context.c
-@@ -290,6 +290,9 @@ static void makeContextCurrentEGL(_GLFWwindow* window)
-     _glfwPlatformSetTls(&_glfw.contextSlot, window);
- }
- 
-+// Counts presented frames so the launcher can show an FPS counter. Read by the launcher through dlsym.
-+__attribute__((visibility("default"))) volatile unsigned long long mojo_swap_count = 0;
-+
- static void swapBuffersEGL(_GLFWwindow* window)
- {
-     if (window != _glfwPlatformGetTls(&_glfw.contextSlot))
-@@ -325,6 +328,7 @@ static void swapBuffersEGL(_GLFWwindow* window)
+@@ -325,6 +325,7 @@ static void swapBuffersEGL(_GLFWwindow* window)
  #endif
  
      eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);
-+    __atomic_fetch_add(&mojo_swap_count, 1, __ATOMIC_RELAXED);
++    mojoexec_frame_presented(); // for the launcher's FPS counter
  }
  
  static void swapIntervalEGL(int interval)

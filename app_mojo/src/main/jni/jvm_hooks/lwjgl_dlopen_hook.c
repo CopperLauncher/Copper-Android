@@ -15,9 +15,9 @@
 
 #include <mojoexec.h>
 #include <vulkan/vulkan.h>
+#include <mojoexec.h>
 
 // Vulkan frames never pass through the EGL swap of the window libraries, so they are counted here.
-volatile unsigned long long mojo_vulkan_present_count = 0;
 
 static PFN_vkGetInstanceProcAddr real_get_instance_proc_addr;
 static PFN_vkGetDeviceProcAddr real_get_device_proc_addr;
@@ -26,7 +26,7 @@ static PFN_vkQueuePresentKHR real_queue_present;
 static VKAPI_ATTR VkResult VKAPI_CALL counted_queue_present(VkQueue queue, const VkPresentInfoKHR *info) {
     VkResult result = real_queue_present(queue, info);
     if(result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR) {
-        __atomic_fetch_add(&mojo_vulkan_present_count, 1, __ATOMIC_RELAXED);
+        mojoexec_frame_presented();
     }
     return result;
 }

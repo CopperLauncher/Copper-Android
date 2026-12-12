@@ -11,7 +11,6 @@ import android.util.AttributeSet;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -19,7 +18,6 @@ import androidx.annotation.NonNull;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceViewHolder;
 
-import com.google.android.material.chip.Chip;
 import com.google.android.material.color.utilities.Hct;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -75,21 +73,6 @@ public class ThemeColorPreference extends Preference {
         showDialog();
     }
 
-    /** Ready made looks: a color with its lightness and darkness */
-    private static final Object[][] TEMPLATES = {
-            {R.string.theme_template_copper, ThemeManager.DEFAULT_CUSTOM_COLOR, 0, 0},
-            {R.string.theme_template_crimson, 0xFFC62828, -1, 0},
-            {R.string.theme_template_sunset, 0xFFEF6C00, 1, 0},
-            {R.string.theme_template_gold, 0xFFC9A227, 1, 1},
-            {R.string.theme_template_forest, 0xFF2E7D32, -1, 1},
-            {R.string.theme_template_mint, 0xFF26A69A, 2, 0},
-            {R.string.theme_template_ocean, 0xFF1976D2, 0, 0},
-            {R.string.theme_template_midnight, 0xFF3949AB, 0, 3},
-            {R.string.theme_template_lavender, 0xFF7E57C2, 2, 0},
-            {R.string.theme_template_rose, 0xFFD81B60, 1, 0},
-            {R.string.theme_template_amoled, ThemeManager.DEFAULT_CUSTOM_COLOR, 0, 4},
-    };
-
     private int getTone(String key) {
         SharedPreferences preferences = getSharedPreferences();
         return preferences == null ? 0 : preferences.getInt(key, 0);
@@ -124,7 +107,6 @@ public class ThemeColorPreference extends Preference {
         SeekBar darknessBar = content.findViewById(R.id.theme_color_darkness);
         TextView lightnessLabel = content.findViewById(R.id.theme_color_lightness_label);
         TextView darknessLabel = content.findViewById(R.id.theme_color_darkness_label);
-        LinearLayout templates = content.findViewById(R.id.theme_color_templates);
 
         float density = context.getResources().getDisplayMetrics().density;
         GradientDrawable rainbow = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, HUE_COLORS);
@@ -175,27 +157,6 @@ public class ThemeColorPreference extends Preference {
                 lightnessBar, -ThemeManager.MAX_LIGHTNESS);
         SliderValueDialog.attach(darknessLabel, context.getString(R.string.preference_theme_color_darkness),
                 darknessBar, 0);
-
-        for (Object[] template : TEMPLATES) {
-            Chip chip = new Chip(context);
-            chip.setText((int) template[0]);
-            GradientDrawable dot = new GradientDrawable();
-            dot.setShape(GradientDrawable.OVAL);
-            dot.setColor((int) template[1]);
-            chip.setChipIcon(dot);
-            chip.setChipIconVisible(true);
-            chip.setOnClickListener(v -> {
-                lightnessBar.setProgress((int) template[2] + ThemeManager.MAX_LIGHTNESS);
-                darknessBar.setProgress((int) template[3]);
-                // The text watcher of the hex field takes the color from here
-                hexEdit.setText(String.format(Locale.ROOT, "#%06X", (int) template[1] & 0xFFFFFF));
-                refreshPreview.run();
-            });
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            params.setMarginEnd((int) (8 * density));
-            templates.addView(chip, params);
-        }
 
         float[] hsv = new float[3];
         Color.colorToHSV(selected[0], hsv);

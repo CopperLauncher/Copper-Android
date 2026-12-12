@@ -14,11 +14,31 @@
         <item>Wallpaper colors (Android 12+)</item>
         <item>Copper</item>
         <item>Custom color</item>
+        <item>Crimson</item>
+        <item>Sunset</item>
+        <item>Gold</item>
+        <item>Forest</item>
+        <item>Mint</item>
+        <item>Ocean</item>
+        <item>Midnight</item>
+        <item>Lavender</item>
+        <item>Rose</item>
+        <item>AMOLED Copper</item>
     </string-array>
     <string-array name="color_source_values">
         <item>dynamic</item>
         <item>default</item>
         <item>custom</item>
+        <item>preset_crimson</item>
+        <item>preset_sunset</item>
+        <item>preset_gold</item>
+        <item>preset_forest</item>
+        <item>preset_mint</item>
+        <item>preset_ocean</item>
+        <item>preset_midnight</item>
+        <item>preset_lavender</item>
+        <item>preset_rose</item>
+        <item>preset_amoled</item>
     </string-array>
     <string-array name="animation_type_names">
         <item>None</item>
