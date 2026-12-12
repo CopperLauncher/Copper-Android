@@ -29,6 +29,7 @@ import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.extra.ExtraListener;
 import git.artdeell.mojo.fragments.InstanceEditorFragment;
+import git.artdeell.mojo.fragments.InstancePickerFragment;
 import git.artdeell.mojo.fragments.ProfileTypeSelectFragment;
 import git.artdeell.mojo.instances.DisplayInstance;
 import git.artdeell.mojo.instances.Instances;
@@ -127,6 +128,13 @@ public class mcVersionSpinner extends ExtendedTextView {
             final int offset = -getContext().getResources().getDimensionPixelOffset(R.dimen._4sdp);
             @Override
             public void onClick(View v) {
+                // The landscape layout lists the instances in a screen of the right pane
+                if(getResources().getBoolean(R.bool.instance_picker_fragment)
+                        && getContext() instanceof FragmentActivity) {
+                    Tools.swapFragment((FragmentActivity) getContext(), InstancePickerFragment.class,
+                            InstancePickerFragment.TAG, null);
+                    return;
+                }
                 if(mPopupWindow == null) getPopupWindow();
 
                 if(mPopupWindow.isShowing()){

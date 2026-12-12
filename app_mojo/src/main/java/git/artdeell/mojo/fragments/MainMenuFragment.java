@@ -156,9 +156,14 @@ public class MainMenuFragment extends Fragment implements ContentPaneHost {
     /** The bottom bar (instance and play) only belongs to the home screen, the other screens get the full height */
     private void updateBottomBar() {
         if (mBottomBar == null) return;
-        boolean atHome = getChildFragmentManager().getBackStackEntryCount() == 0;
+        FragmentManager manager = getChildFragmentManager();
+        int count = manager.getBackStackEntryCount();
+        boolean atHome = count == 0;
+        // The instance list is opened from the bar, which stays to show the instance and to play it
+        boolean pickingInstance = count > 0 && InstancePickerFragment.TAG.equals(
+                manager.getBackStackEntryAt(count - 1).getName());
         // While the tiles are edited the bar holds the edit buttons, wherever the right pane is
-        mBottomBar.setVisibility(atHome || mEditing ? View.VISIBLE : View.GONE);
+        mBottomBar.setVisibility(atHome || pickingInstance || mEditing ? View.VISIBLE : View.GONE);
     }
 
     /** The edit buttons take the place of the version bar and the play button while the tiles are edited */
