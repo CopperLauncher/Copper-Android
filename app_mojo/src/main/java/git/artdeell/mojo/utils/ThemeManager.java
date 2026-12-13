@@ -40,7 +40,7 @@ public final class ThemeManager {
     public static final String SOURCE_DEFAULT = "default";
     public static final String SOURCE_CUSTOM = "custom";
 
-    public static final int DEFAULT_CUSTOM_COLOR = 0xFFB87333;
+    public static final int DEFAULT_CUSTOM_COLOR = 0xFF5865F2;
 
     private static final int HUE_STEP = 10;
 
