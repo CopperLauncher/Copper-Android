@@ -364,7 +364,7 @@
     <string name="controller_remapper_expand_entry">Rozwiń, aby zmienić przypisania przycisków</string>
     <string name="preference_remap_controller_title">Zmień przypisania przycisków kontrolera</string>
     <string name="preference_remap_controller_description">Pozwala na modyfikację przycisków klawiatury przypisanych do każdego przycisku kontrolera</string>
-    <string name="mcl_button_social_media">Discord</string>
+    <string name="mcl_button_social_media">GitHub</string>
     <string name="ltw_render_distance_warning_msg">Twoje GPU nie jest kompatybilne z zasięgiem renderowania powyżej 7 bez Sodium lub innych podobnych modów. Zasięg renderowanie zostanie automatycznie zmniejszony, jeśli klikniesz \"OK\".</string>
     <string name="mcl_button_open_directory">Otwórz lokalizację plików gry</string>
     <string name="local_login_bad_username_title">Nieodpowiednia nazwa użytkownika</string>

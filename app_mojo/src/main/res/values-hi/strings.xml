@@ -420,7 +420,7 @@
     <string name="controller_remapper_expand_entry">कीकोड बदलने के लिए विस्तार करें</string>
     <string name="preference_remap_controller_title">कंट्रोलर की बाइंडिंग बदलें</string>
     <string name="preference_remap_controller_description">यह आपको प्रत्येक कंट्रोलर बटन से बाउंड कीबोर्ड keys को संशोधित करने की अनुमति देता है</string>
-    <string name="mcl_button_social_media">Discord</string>
+    <string name="mcl_button_social_media">GitHub</string>
     <string name="ltw_render_distance_warning_msg">आपका GPU Sodium या अन्य समान मॉड्स के बिना 7 से ज़्यादा render distance पर रेंडर करने में सक्षम नहीं है। जब आप "ठीक है" पर क्लिक करेंगे तो render distance अपने आप कम हो जाएगी।</string>
     <string name="mcl_button_open_directory">गेम डायरेक्टरी खोलें</string>
     <string name="local_login_bad_username_title">अनुपयुक्त यूज़रनेम</string>
@@ -495,7 +495,7 @@
     <string name="preference_category_keyboard">कीबोर्ड सेटिंग्स</string>
     <string name="preference_keyboard_autopan_title">कीबोर्ड पैनिंग सक्षम करें</string>
     <string name="preference_keyboard_autopan_summary">यदि आपका आखिरी टच स्क्रीन के निचले हिस्से में था, तो यह ऑन-स्क्रीन कीबोर्ड को गेम विंडो के ऊपर आने के बजाय उसे खिसकाने की अनुमति देता है। समान फ़ंक्शन वाले कस्टम कंट्रोल लेआउट बटन्स पर इसका कोई प्रभाव नहीं पड़ता।</string>
-    <string name="social_media_invite" translatable="false">https://discord.gg/VHdwQFsaGX</string>
+    <string name="social_media_invite" translatable="false">https://github.com/OrbitalLauncher/Orbital-Launcher</string>
     <string name="preference_data_migration_title">डेटा इंपोर्ट करें</string>
     <string name="preference_data_migration_summary">पुराने ऐप इंस्टॉलेशन से डेटा (इंस्टेंस, कंट्रोल मैप्स) इंपोर्ट करना शुरू करें</string>
     <string name="migration_progress_foreign">सही पुराना इंस्टॉलेशन चुनें!</string>
@@ -535,7 +535,7 @@
     <string name="mjdl_json_error_title">गेम मेटाडेटा त्रुटि</string>
     <string name="mjdl_json_error_subtitle_1">इस वर्ज़न का डेटा उपलब्ध नहीं है। अपना इंटरनेट कनेक्शन जाँचें या इसे पुनः इंस्टॉल करें।</string>
     <string name="mjdl_json_error_subtitle_3">इस वर्ज़न का डेटा ख़राब है। गेम मैनिफ़ेस्ट सत्यापन चालू करें और फिर से डाउनलोड करने का प्रयास करें।</string>
-    <string name="mjdl_json_error_subtitle_2">इस वर्ज़न का डेटा विकृत है। कृपया इसकी रिपोर्ट हमारे GitHub या Discord पर करें। (%s)</string>
+    <string name="mjdl_json_error_subtitle_2">इस वर्ज़न का डेटा विकृत है। कृपया इसकी रिपोर्ट हमारे GitHub पर करें। (%s)</string>
     <string name="mjdl_native_error_title">गेम लाइब्रेरी त्रुटि</string>
     <string name="mjdl_native_error_subtitle_1">लाइब्रेरी %s को %s के लिए कोड चाहिए, लेकिन यह शामिल नहीं है।</string>
     <string name="mjdl_native_error_subtitle_2">नेटिव लाइब्रेरीज़ निकालने में विफल</string>
@@ -546,7 +546,7 @@
     <string name="mjdl_disk_error_subtitle_2">Java रनटाइम अपडेट करने के बाद इंस्टेंस सहेजने में विफल।</string>
     <string name="mjdl_download_error_title">डाउनलोड त्रुटि</string>
     <string name="mjdl_download_error_subtitle">डाउनलोड विफल। अपना इंटरनेट कनेक्शन जाँचें और सुनिश्चित करें कि आपके पास पर्याप्त खाली डिस्क स्थान है।</string>
-    <string name="mjdl_download_error_subtitle_2">फ़ाइल सत्यापन विफल। कृपया पुनः प्रयास करें। यदि यह मॉडेड वर्ज़न है, तो कृपया पुनः इंस्टॉल करने का प्रयास करें। अन्यथा, यदि यह त्रुटि बार-बार होती रहे, तो GitHub या Discord पर हमसे संपर्क करें।</string>
+    <string name="mjdl_download_error_subtitle_2">फ़ाइल सत्यापन विफल। कृपया पुनः प्रयास करें। यदि यह मॉडेड वर्ज़न है, तो कृपया पुनः इंस्टॉल करने का प्रयास करें। अन्यथा, यदि यह त्रुटि बार-बार होती रहे, तो GitHub पर हमसे संपर्क करें।</string>
     <string name="bta_configuring">BTA कॉन्फ़िगर हो रहा है…</string>
     <string name="pref_blocklist_disable_title">सर्वर ब्लॉकलिस्ट अक्षम करें</string>
     <string name="pref_blocklist_disable_description">MC सर्वर ब्लॉकलिस्ट को लोड होने से रोकें। इससे आप ब्लॉक किए गए सर्वर (जैसे 6b6t.org) पर खेल सकते हैं</string>

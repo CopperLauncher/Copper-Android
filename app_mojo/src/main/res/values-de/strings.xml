@@ -364,7 +364,7 @@ Um die offizielle Download-Quelle zu verwenden, drücke \"Auf offizielle Seite u
     <string name="controller_remapper_expand_entry">Zeige mehr an, um die Keycodes zu ändern</string>
     <string name="preference_remap_controller_title">Controller-Tastenbelegung ändern</string>
     <string name="preference_remap_controller_description">Ermöglicht es dir, die Tastaturtaste zu ändern, die jeder Controller-Taste zugeordnet ist</string>
-    <string name="mcl_button_social_media">Discord</string>
+    <string name="mcl_button_social_media">GitHub</string>
     <string name="ltw_render_distance_warning_msg">Deine GPU ist ohne Sodium oder ähnliche Mods nicht in der Lage, eine Renderdistanz von über 7 Chunks zu rendern. Solltest du auf OK tippen, wird die Renderdistanz automatisch reduziert.</string>
     <string name="mcl_button_open_directory">Spielverzeichnis öffnen</string>
     <string name="local_login_bad_username_title">Ungeeigneter Benutzername</string>
