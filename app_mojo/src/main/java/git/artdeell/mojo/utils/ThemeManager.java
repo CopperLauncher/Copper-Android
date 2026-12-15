@@ -59,7 +59,7 @@ public final class ThemeManager {
             {"midnight", 0xFF3949AB, 0, 3},
             {"lavender", 0xFF7E57C2, 2, 0},
             {"rose", 0xFFD81B60, 1, 0},
-            {"amoled", 0xFFB87333, 0, 4},
+            {"amoled", 0xFF5865F2, 0, 4},
     };
 
     public static final int DEFAULT_CUSTOM_COLOR = 0xFF5865F2;
