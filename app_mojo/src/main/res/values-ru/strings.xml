@@ -159,7 +159,7 @@
     <string name="preference_java_description">Среды выполнения Java, аргументы JVM, выделение памяти и безопасность</string>
     <string name="preference_misc_title">Другие настройки</string>
     <string name="preference_misc_description">Список версий и проверка библиотек</string>
-    <string name="preference_experimental_title">Экспериментальные</string>
+    <string name="preference_experimental_title">Experimental stuff</string>
     <string name="preference_experimental_description">Используйте эти функции с осторожностью; поддержка не предоставляется.</string>
     <string name="preference_sustained_performance_title">Режим стабилизации производительности</string>
     <string name="preference_sustained_performance_description">Уменьшает перегрев устройства за счёт ограничения максимальной производительности.</string>
@@ -310,7 +310,7 @@
     <string name="notif_download_finished_desc">Нажмите для запуска</string>
     <string name="preference_category_gestures">Жесты</string>
     <string name="preference_category_buttons">Кнопки</string>
-    <string name="preference_category_experimental_settings">Экспериментальная функция</string>
+    <string name="preference_category_experimental_settings">Experimental stuff</string>
     <string name="preference_category_java_tweaks">Настройки Java</string>
     <string name="preference_category_main_categories">Разделы</string>
     <string name="preference_category_miscellaneous">Другие настройки</string>

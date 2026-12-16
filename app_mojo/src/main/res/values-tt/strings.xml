@@ -118,7 +118,7 @@
     <string name="preference_control_title">Идарә элементлары</string>
     <string name="preference_java_title">Java төзәтмәләре</string>
     <string name="preference_misc_title">Башка көйләүләр</string>
-    <string name="preference_experimental_title">Эксперименталь нәрсәләр</string>
+    <string name="preference_experimental_title">Experimental stuff</string>
     <string name="preference_category_virtual_mouse">Виртуаль тычкан</string>
     <string name="preference_back_title">Артка</string>
     <string name="unnamed">Исемсез</string>

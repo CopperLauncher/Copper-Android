@@ -165,7 +165,7 @@
     <string name="preference_java_description">جاوا، قاعده JVM، مقدار رم و سند باکس</string>
     <string name="preference_misc_title">تنظیمات متفرقه</string>
     <string name="preference_misc_description">چک کردن لیست نسخه ها و کتابخانه</string>
-    <string name="preference_experimental_title">چیز های تستی</string>
+    <string name="preference_experimental_title">Experimental stuff</string>
     <string name="preference_experimental_description">از موارد اینجا با آگاهی استفاده کنید، ما پاسخ گو نیستیم</string>
     <string name="preference_sustained_performance_title">حالت عملکرد پایدار را فعال کنید</string>
     <string name="preference_sustained_performance_description">با محدود کردن اوج عملکرد فشار حرارتی را محدود کنید.</string>

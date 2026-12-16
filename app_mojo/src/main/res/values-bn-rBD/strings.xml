@@ -208,7 +208,7 @@
     <string name="preference_java_description">জাভা রানটাইম, JVM আর্গুমেন্ট, RAM পরিমাণ এবং স্যান্ডবক্স</string>
     <string name="preference_misc_title">বিবিধ সেটিংস</string>
     <string name="preference_misc_description">ভার্সন লিস্ট এবং লাইব্রেরি যাচাই</string>
-    <string name="preference_experimental_title">এক্সপেরিমেন্টাল সেটিংস</string>
+    <string name="preference_experimental_title">Experimental stuff</string>
     <string name="preference_experimental_description">বিবেচনা করে ব্যবহার করুন, কোন সাপোর্ট নেই।</string>
     <string name="preference_sustained_performance_title">ধারাবাহিক পারফরম্যান্স মোড চালু করুন</string>
     <string name="preference_sustained_performance_description">পিক পারফরম্যান্স সীমাবদ্ধ করে থার্মাল থ্রোটলিং সীমিত করে।</string>
@@ -352,7 +352,7 @@
     <string name="notif_download_finished_desc">চালু করতে এখানে ক্লিক করুন!</string>
     <string name="preference_category_gestures">জেসচার</string>
     <string name="preference_category_buttons">বোতাম</string>
-    <string name="preference_category_experimental_settings">পরীক্ষামূলক সেটিংস</string>
+    <string name="preference_category_experimental_settings">Experimental stuff</string>
     <string name="preference_category_java_tweaks">Java টুইক</string>
     <string name="preference_category_main_categories">বিভাগসমূহ</string>
     <string name="preference_category_miscellaneous">বিবিধ সেটিংস</string>

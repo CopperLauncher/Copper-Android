@@ -162,7 +162,7 @@
     <string name="preference_java_description">ג\'אווה רנטיים, JVM ארגומנטס כמות ראם וארגז חול</string>
     <string name="preference_misc_title">הגדרות שונות</string>
     <string name="preference_misc_description">רשימת גרסאות ובדיקת ספריות</string>
-    <string name="preference_experimental_title">דברים ניסיוניים</string>
+    <string name="preference_experimental_title">Experimental stuff</string>
     <string name="preference_experimental_description">השתמש בדברים שם בשיקול דעת, ללא תמיכה</string>
     <string name="preference_sustained_performance_title">הפעל \"מצב מאוזן\"</string>
     <string name="preference_sustained_performance_description">הגבלת התחממות יתר על ידי הגבלת הביצועים המרביים</string>

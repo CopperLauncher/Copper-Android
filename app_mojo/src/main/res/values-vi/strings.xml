@@ -197,7 +197,7 @@
     <string name="preference_java_description">Các Java Runtime, chỉ số JVM, lượng RAM phân bổ và môi trường thử nghiệm (sandbox)</string>
     <string name="preference_misc_title">Các cài đặt khác</string>
     <string name="preference_misc_description">Kiểm tra danh sách phiên bản và thư viện</string>
-    <string name="preference_experimental_title">Những cài đặt thử nghiệm</string>
+    <string name="preference_experimental_title">Experimental stuff</string>
     <string name="preference_experimental_description">Cân nhắc sử dụng các tuỳ chọn này, không hỗ trợ</string>
     <string name="preference_sustained_performance_title">Bật chế độ duy trì hiệu suất</string>
     <string name="preference_sustained_performance_description">Hạn chế giảm hiệu suất vì quá nhiệt bằng cách giảm hiệu suất tối đa.</string>
@@ -352,7 +352,7 @@
     <string name="notif_download_finished_desc">Nhấn vào đây để bắt đầu!</string>
     <string name="preference_category_gestures">Những cử chỉ</string>
     <string name="preference_category_buttons">Phím</string>
-    <string name="preference_category_experimental_settings">Những cài đặt thử nghiệm</string>
+    <string name="preference_category_experimental_settings">Experimental stuff</string>
     <string name="preference_category_java_tweaks">Điều chỉnh Java</string>
     <string name="preference_category_main_categories">Danh mục</string>
     <string name="preference_category_miscellaneous">Các cài đặt khác</string>

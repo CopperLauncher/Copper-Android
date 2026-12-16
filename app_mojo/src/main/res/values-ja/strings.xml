@@ -150,7 +150,7 @@
     <string name="preference_java_title">Java の調整</string>
     <string name="preference_java_description">Javaのバージョン、JVMの引数、RAM、サンドボックス</string>
     <string name="preference_misc_title">その他の設定</string>
-    <string name="preference_experimental_title">実験的なもの</string>
+    <string name="preference_experimental_title">Experimental stuff</string>
     <string name="preference_sustained_performance_title">持続的なパフォーマンスモードを有効にする</string>
     <string name="preference_force_vsync_title">強制的に垂直同期をオンにする</string>
     <string name="preference_force_english_title">強制的に言語を英語にする</string>

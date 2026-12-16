@@ -134,7 +134,7 @@
     <string name="preference_control_title">Kontrolin ang customization</string>
     <string name="preference_java_title">Mga tweaks sa Java</string>
     <string name="preference_misc_title">Karagdagang setting</string>
-    <string name="preference_experimental_title">Pang-eksperimentong ng bagay</string>
+    <string name="preference_experimental_title">Experimental stuff</string>
     <string name="preference_sustained_performance_title">I-enable ang sustained performance mode</string>
     <string name="preference_edit_controls_title">Ibahin ang pasadyang mga kontrol</string>
     <string name="preference_category_virtual_mouse">Virtual mouse</string>

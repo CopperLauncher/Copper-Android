@@ -174,7 +174,7 @@
     <string name="preference_java_description">Środowisko wykonawcze Javy, Argumenty JVM, ilość pamięci RAM i piaskownica</string>
     <string name="preference_misc_title">Pozostałe ustawienia</string>
     <string name="preference_misc_description">Lista wersji oraz sprawdzanie bibliotek</string>
-    <string name="preference_experimental_title">Eksperymentalne</string>
+    <string name="preference_experimental_title">Experimental stuff</string>
     <string name="preference_experimental_description">Nie pomożemy Ci, jeśli coś zepsujesz używając tych opcji</string>
     <string name="preference_sustained_performance_title">Włącz tryb zrównoważonej wydajności</string>
     <string name="preference_sustained_performance_description">Zmniejsz nagrzewanie urządzenia, ograniczając górny próg wydajności.</string>
@@ -306,7 +306,7 @@
     <string name="notif_download_finished_desc">Kliknij tutaj, aby rozpocząć!</string>
     <string name="preference_category_gestures">Gesty</string>
     <string name="preference_category_buttons">Przyciski</string>
-    <string name="preference_category_experimental_settings">Eksperymentalne</string>
+    <string name="preference_category_experimental_settings">Experimental stuff</string>
     <string name="preference_category_java_tweaks">Konfiguracja Java</string>
     <string name="preference_category_main_categories">Kategorie</string>
     <string name="preference_category_miscellaneous">Pozostałe ustawienia</string>

@@ -121,7 +121,7 @@
     <string name="pvc_gameDirectory">Direktori permainan</string>
     <string name="pvc_jvmArgs">Argumen JVM</string>
     <string name="preference_misc_title">Tetapan lain-lain</string>
-    <string name="preference_experimental_title">Benda Uji Kaji</string>
+    <string name="preference_experimental_title">Experimental stuff</string>
     <string name="preference_back_title">Kembali ke skrin terakhir</string>
     <string name="unnamed">Tidak dinamakan</string>
     <string name="profiles_latest_snapshot">Petikan Terkini</string>

@@ -170,7 +170,7 @@
     <string name="preference_java_description">Java 런타임, JVM 매개변수, RAM 크기와 샌드박스</string>
     <string name="preference_misc_title">기타 설정</string>
     <string name="preference_misc_description">버전 목록과 라이브러리 확인</string>
-    <string name="preference_experimental_title">실험적 기능</string>
+    <string name="preference_experimental_title">Experimental stuff</string>
     <string name="preference_experimental_description">여러 실험적 기능을 사용합니다. (권장하지 않습니다.)</string>
     <string name="preference_sustained_performance_title">성능 유지 모드를 활성화합니다</string>
     <string name="preference_sustained_performance_description">최고 성능을 제한하여 과열을 방지합니다.</string>
@@ -301,7 +301,7 @@
     <string name="notif_download_finished_desc">여기를 클릭하여 시작하세요!</string>
     <string name="preference_category_gestures">제스쳐</string>
     <string name="preference_category_buttons">버튼</string>
-    <string name="preference_category_experimental_settings">실험적인 쓰레기</string>
+    <string name="preference_category_experimental_settings">Experimental stuff</string>
     <string name="preference_category_java_tweaks">Java 기능</string>
     <string name="preference_category_main_categories">카테고리</string>
     <string name="preference_category_miscellaneous">기타 설정</string>

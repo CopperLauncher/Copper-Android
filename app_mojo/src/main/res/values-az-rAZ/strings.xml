@@ -169,7 +169,7 @@
     <string name="preference_java_description">Java Runtimes, JVM Arqumentləri, RAM miqdarı və sandbox</string>
     <string name="preference_misc_title">Müxtəlif parametrlər</string>
     <string name="preference_misc_description">Versiya siyahısı və kitabxanaların yoxlanılması</string>
-    <string name="preference_experimental_title">Eksperimental əşyalar</string>
+    <string name="preference_experimental_title">Experimental stuff</string>
     <string name="preference_experimental_description">Oradakı şeyləri nəzərə alaraq istifadə edin, dəstək yoxdur</string>
     <string name="preference_sustained_performance_title">Davamlı performans rejimini aktivləşdirin</string>
     <string name="preference_sustained_performance_description">Pik performansı məhdudlaşdırmaqla termal qızmanı məhdudlaşdırın.</string>
@@ -300,7 +300,7 @@
     <string name="notif_download_finished_desc">Başlamaq üçün bura klikləyin!</string>
     <string name="preference_category_gestures">Jestlər</string>
     <string name="preference_category_buttons">Düymәlәr</string>
-    <string name="preference_category_experimental_settings">Experimental fuckury</string>
+    <string name="preference_category_experimental_settings">Experimental stuff</string>
     <string name="preference_category_java_tweaks">Java Ayarları</string>
     <string name="preference_category_main_categories">Kateqoriyalar</string>
     <string name="preference_category_miscellaneous">Müxtəlif parametrlər</string>

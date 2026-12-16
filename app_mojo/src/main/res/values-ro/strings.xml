@@ -138,7 +138,7 @@
     <string name="preference_control_title">Personalizarea controalelor</string>
     <string name="preference_java_title">Ajustări Java</string>
     <string name="preference_misc_title">Setări diverse</string>
-    <string name="preference_experimental_title">Lucruri experimentale</string>
+    <string name="preference_experimental_title">Experimental stuff</string>
     <string name="preference_sustained_performance_title">Activează modul de performanță susținută</string>
     <string name="preference_edit_controls_title">Editare controale personalizate</string>
     <string name="preference_gyro_invert_x_axis">Inversează axa X</string>
