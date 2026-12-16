@@ -8,7 +8,7 @@
 ![GitHub Downloads](https://img.shields.io/github/downloads/OrbitalLauncher/Orbital-Launcher/total)
 ![Platform](https://img.shields.io/badge/platform-Android-green)
 ![Min SDK](https://img.shields.io/badge/minSdk-26-blue)
-![Android CI](https://github.com/Orbital/Orbital-Launcher/workflows/Android%20CI/badge.svg)
+![Android CI](https://github.com/OrbitalLauncher/Orbital-Launcher/actions/workflows/android.yml/badge.svg)
 ![Crowdin](https://badges.crowdin.net/pojavlauncher/localized.svg)
 * Orbital is a launcher, based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher) & [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher), that allows you to play Minecraft: Java Edition on your Android device!
 
