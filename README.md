@@ -4,16 +4,12 @@
 
 <img src="./app_mojo/src/main/assets/mojo.webp" align="left" width="150" height="150" alt="Copper logo">
 
-![GitHub commit activity](https://img.shields.io/github/commit-activity/m/CopperLauncher/Copper-Android)
-![GitHub Downloads](https://img.shields.io/github/downloads/CopperLauncher/Copper-Android/total)
+![GitHub commit activity](https://img.shields.io/github/commit-activity/m/OrbitalLauncher/Orbital-Launcher)
+![GitHub Downloads](https://img.shields.io/github/downloads/OrbitalLauncher/Orbital-Launcher/total)
 ![Platform](https://img.shields.io/badge/platform-Android-green)
 ![Min SDK](https://img.shields.io/badge/minSdk-26-blue)
 ![Android CI](https://github.com/Orbital/Orbital-Launcher/workflows/Android%20CI/badge.svg)
 ![Crowdin](https://badges.crowdin.net/pojavlauncher/localized.svg)
-[![Discord](https://img.shields.io/discord/1355213558631366897?color=5865F2&logo=discord&logoColor=white&label=&style=flat)](https://discord.gg/j8GTQv3YvY)
-[![CurseForge](https://img.shields.io/badge/curseforge-maxjubayeryt-orange?logo=curseforge)](https://www.curseforge.com/members/maxjubayeryt/projects)
-[![Modrinth](https://img.shields.io/badge/modrinth-maxjubayeryt-green?logo=modrinth)](https://modrinth.com/user/maxjubayeryt)
-
 * Orbital is a launcher, based on [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher) & [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher), that allows you to play Minecraft: Java Edition on your Android device!
 
 * It can run almost every version of Minecraft, allowing you to use .jar only installers to install modloaders such as [Forge](https://files.minecraftforge.net/) and [Fabric](http://fabricmc.net/) and mods like [OptiFine](https://optifine.net).
