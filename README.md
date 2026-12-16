@@ -63,7 +63,7 @@ If you are building on Windows:
 - [x] Add option to share logs to mclo.gs
 - [x] Make the launcher fully m3
 - [x] Online and Offline account skin manager
-- [x] MobileGlues version bumped 2.0.1(I think so?)
+- [x] MobileGlues version bumped 2.0.1.1(I think so?)
 - [ ] LTW: switch to a color-renderable format for framebuffers
 - [ ] Modpack management tool
 - [ ] MMC-compatible instance import
@@ -76,7 +76,7 @@ If you are building on Windows:
 - Probably more, that's why we have a bug tracker ;) 
 
 ## License
-- Orbital is licensed under [GNU LGPLv3](https://github.com/Orbital/Orbital-Launcher/blob/v3_openjdk/LICENSE).
+- Orbital is licensed under [GNU LGPLv3](https://github.com/OrbitalLauncher/Orbital-Launcher/blob/v3_openjdk/LICENSE).
 
 ## Contributing
 Contributions are welcome! We appreciate any type of contribution, not only code. For example, you can help the wiki shape up. You can help the [translation](https://mojolauncher.ru/translate/translator.html) too!
