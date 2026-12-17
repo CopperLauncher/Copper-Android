@@ -2,9 +2,11 @@ package git.artdeell.mojo.fragments;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.drawable.BitmapDrawable;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
@@ -19,7 +21,11 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.DrawableRes;
+import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
@@ -27,11 +33,14 @@ import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.game.renderer.RendererCache;
 import git.artdeell.mojo.instances.Instance;
+import git.artdeell.mojo.instances.InstanceShortcut;
 import git.artdeell.mojo.instances.Instances;
+import git.artdeell.mojo.modding.modpacks.ExportMrpackDialog;
 import git.artdeell.mojo.multirt.MultiRTUtils;
 import git.artdeell.mojo.multirt.RTSpinnerAdapter;
 import git.artdeell.mojo.multirt.Runtime;
 import git.artdeell.mojo.instances.InstanceIconProvider;
+import git.artdeell.mojo.instances.RoundedIconDrawable;
 import git.artdeell.mojo.utils.profiles.VersionSelectorDialog;
 import git.artdeell.mojo.utils.CropperUtils;
 
@@ -45,16 +54,21 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
 
     private Instance mInstance;
     private String mSelectedControlLayout;
-    private Button mSaveButton, mDeleteButton, mControlSelectButton, mVersionSelectButton;
-    private Spinner mDefaultRuntime, mDefaultRenderer;
+    private Button mSaveButton, mDeleteButton, mControlSelectButton, mVersionSelectButton, mExportButton, mShortcutButton;
+    private Spinner mDefaultRuntime, mDefaultRenderer, mDefaultBackend;
     private EditText mDefaultName, mDefaultJvmArgument;
     private TextView mDefaultVersion, mDefaultControl;
     private ImageView mInstanceIcon;
     private CheckBox mSharedDataCheckbox;
     private int mRecommendedIconSize;
+    /** Name of the static icon picked in the icon dialog, applied on save. Null when none was picked */
+    private String mPendingStaticIcon;
     private final ActivityResultLauncher<?> mCropperLauncher = CropperUtils.registerCropper(this, this);
 
     private List<String> mRenderNames;
+    private List<String> mBackendNames;
+    /** Raw preferredGraphicsBackend values written to options.txt, same order as mBackendNames */
+    private List<String> mBackendValues;
 
     public InstanceEditorFragment(){
         super(R.layout.fragment_instance_editor);
@@ -82,12 +96,35 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
         renderList.add(view.getContext().getString(R.string.global_default));
         mDefaultRenderer.setAdapter(new ArrayAdapter<>(view.getContext(), R.layout.item_simple_list_1, renderList));
 
+        // Backend spinner (only for MC 26.2+), raw values go to options.txt preferredGraphicsBackend
+        mBackendValues = new ArrayList<>(Arrays.asList("default", "vulkan", "opengl"));
+        mBackendNames = new ArrayList<>();
+        mBackendNames.add(view.getContext().getString(R.string.backend_default));
+        mBackendNames.add(view.getContext().getString(R.string.backend_vulkan));
+        mBackendNames.add(view.getContext().getString(R.string.backend_opengl));
+        ArrayAdapter<String> backendAdapter = new ArrayAdapter<>(view.getContext(), R.layout.item_simple_list_1, mBackendNames);
+        mDefaultBackend.setAdapter(backendAdapter);
+        mDefaultBackend.setOnTouchListener((v, event) -> {
+            if(event.getAction() == MotionEvent.ACTION_UP) {
+                openBackendDialog();
+                return true;
+            }
+            return false;
+        });
+        updateBackendVisibility(view.getContext());
+
         // Set up behaviors
         mSaveButton.setOnClickListener(v -> {
             InstanceIconProvider.dropIcon(mInstance);
             save();
             Tools.backToMainMenu(requireActivity());
         });
+
+        mExportButton.setOnClickListener(v -> {
+            if(mInstance != null) ExportMrpackDialog.show(requireActivity(), mInstance);
+        });
+
+        mShortcutButton.setOnClickListener(v -> InstanceShortcut.create(requireContext(), mInstance));
 
         mDeleteButton.setOnClickListener(v -> {
             DeleteConfirmDialogFragment dialogFragment = new DeleteConfirmDialogFragment();
@@ -107,7 +144,7 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
         mInstanceIcon.setOnClickListener(v -> {
             // Fill recommended size on click to ge the most up to date data
             mRecommendedIconSize = Math.max(v.getWidth(), v.getHeight());
-            CropperUtils.startCropper(mCropperLauncher);
+            showIconDialog(v.getContext());
         });
 
         mSharedDataCheckbox.setOnCheckedChangeListener((v,checked) ->{
@@ -127,6 +164,60 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
         }
     }
 
+    /** One choice of the icon dialog, a null name stands for the gallery */
+    private static final class IconOption {
+        @Nullable final String name;
+        @StringRes final int label;
+        @DrawableRes final int icon;
+
+        IconOption(@Nullable String name, @StringRes int label, @DrawableRes int icon) {
+            this.name = name;
+            this.label = label;
+            this.icon = icon;
+        }
+    }
+
+    private void showIconDialog(@NonNull Context context) {
+        List<IconOption> options = new ArrayList<>();
+        options.add(new IconOption(null, R.string.instance_icon_gallery, R.drawable.ic_nav_gallery));
+        options.add(staticIconOption("fabric", R.string.search_filter_fabric));
+        options.add(staticIconOption("forge", R.string.search_filter_forge));
+        options.add(staticIconOption("quilt", R.string.search_filter_quilt));
+        options.add(staticIconOption("neoforge", R.string.search_filter_neoforge));
+        options.add(staticIconOption(InstanceIconProvider.FALLBACK_ICON_NAME, R.string.global_default));
+
+        ArrayAdapter<IconOption> adapter = new ArrayAdapter<IconOption>(context, 0, options) {
+            @NonNull
+            @Override
+            public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+                View row = convertView != null ? convertView : LayoutInflater.from(getContext())
+                        .inflate(R.layout.item_instance_icon_option, parent, false);
+                IconOption option = getItem(position);
+                ((ImageView) row.findViewById(R.id.instance_icon_option_image)).setImageResource(option.icon);
+                ((TextView) row.findViewById(R.id.instance_icon_option_label)).setText(option.label);
+                return row;
+            }
+        };
+
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.instance_icon_dialog_title)
+                .setAdapter(adapter, (dialog, which) -> {
+                    IconOption option = options.get(which);
+                    if(option.name == null) CropperUtils.startCropper(mCropperLauncher);
+                    else pickStaticIcon(option.name);
+                })
+                .show();
+    }
+
+    private IconOption staticIconOption(String name, @StringRes int label) {
+        return new IconOption(name, label, InstanceIconProvider.getStaticIconResource(name));
+    }
+
+    private void pickStaticIcon(@NonNull String name) {
+        mPendingStaticIcon = name;
+        mInstanceIcon.setImageDrawable(InstanceIconProvider.fetchStaticIconByName(getResources(), name));
+    }
+
     private View.OnClickListener getControlSelectListener() {
         return v -> {
             Bundle bundle = new Bundle(3);
@@ -139,12 +230,39 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
     }
 
     private View.OnClickListener getVersionSelectListener() {
-        return v -> VersionSelectorDialog.open(v.getContext(), false, (id, snapshot)-> mDefaultVersion.setText(id));
+        return v -> VersionSelectorDialog.open(v.getContext(), false, (id, snapshot)-> {
+            mDefaultVersion.setText(id);
+            updateBackendVisibility(v.getContext());
+        });
     }
 
     private static String nullToEmpty(String in) {
         if(in == null) return "";
         return in;
+    }
+
+    /**
+     * Show the backend spinner when the instance version is MC 26.2+.
+     */
+    private void updateBackendVisibility(Context context) {
+        String versionId = mDefaultVersion.getText().toString();
+        int visibility = Tools.isMcVersionAtLeast(versionId, 1, 21) ? View.VISIBLE : View.GONE;
+        mDefaultBackend.setVisibility(visibility);
+        View backendLabel = getView().findViewById(R.id.textView8);
+        if(backendLabel != null) backendLabel.setVisibility(visibility);
+    }
+
+    private void openBackendDialog() {
+        int checked = mDefaultBackend.getSelectedItemPosition();
+        if(checked < 0 || checked >= mBackendNames.size()) checked = 0;
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.pedit_backend)
+                .setSingleChoiceItems(mBackendNames.toArray(new String[0]), checked, (dialog, which) -> {
+                    mDefaultBackend.setSelection(which);
+                    dialog.dismiss();
+                })
+                .setNegativeButton(R.string.global_cancel, null)
+                .show();
     }
 
     private void loadValues(@NonNull Instance instance, @NonNull Context context){
@@ -171,16 +289,25 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
         mDefaultRenderer.setSelection(rendererIndex);
 
         mDefaultVersion.setText(instance.versionId);
+        updateBackendVisibility(context);
         mDefaultJvmArgument.setText(nullToEmpty(instance.jvmArgs));
         mDefaultName.setText(nullToEmpty(instance.name));
         mDefaultControl.setText(mSelectedControlLayout == null ? nullToEmpty(instance.controlLayout) : mSelectedControlLayout);
         mSharedDataCheckbox.setChecked(instance.sharedData);
+
+        // Backend spinner (only relevant for MC 26.2+)
+        if(mDefaultBackend.getVisibility() == View.VISIBLE) {
+            int backendIndex = mBackendValues.indexOf(instance.backend);
+            if(backendIndex == -1) backendIndex = 0;
+            mDefaultBackend.setSelection(backendIndex);
+        }
     }
 
     private void bindViews(@NonNull View view){
         mDefaultControl = view.findViewById(R.id.vprof_editor_ctrl_spinner);
         mDefaultRuntime = view.findViewById(R.id.vprof_editor_spinner_runtime);
         mDefaultRenderer = view.findViewById(R.id.vprof_editor_instance_renderer);
+        mDefaultBackend = view.findViewById(R.id.vprof_editor_backend_spinner);
         mDefaultVersion = view.findViewById(R.id.vprof_editor_version_spinner);
 
         mDefaultName = view.findViewById(R.id.vprof_editor_instance_name);
@@ -188,6 +315,8 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
 
         mSaveButton = view.findViewById(R.id.vprof_editor_save_button);
         mDeleteButton = view.findViewById(R.id.vprof_editor_delete_button);
+        mExportButton = view.findViewById(R.id.vprof_editor_export_button);
+        mShortcutButton = view.findViewById(R.id.vprof_editor_shortcut_button);
         mControlSelectButton = view.findViewById(R.id.vprof_editor_ctrl_button);
         mVersionSelectButton = view.findViewById(R.id.vprof_editor_version_button);
         mInstanceIcon = view.findViewById(R.id.vprof_editor_instance_icon);
@@ -211,7 +340,15 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
         if(mDefaultRenderer.getSelectedItemPosition() == mRenderNames.size()) mInstance.renderer = null;
         else mInstance.renderer = mRenderNames.get(mDefaultRenderer.getSelectedItemPosition());
 
+        if(mDefaultBackend.getVisibility() == View.VISIBLE) {
+            int backendIndex = mDefaultBackend.getSelectedItemPosition();
+            String rawBackend = (backendIndex >= 0 && backendIndex < mBackendValues.size())
+                    ? mBackendValues.get(backendIndex) : "default";
+            mInstance.backend = "default".equals(rawBackend) ? null : rawBackend;
+        }
+
         try {
+            if(mPendingStaticIcon != null) mInstance.useStaticIcon(mPendingStaticIcon);
             if(!newName.isEmpty() && !newName.equals(mInstance.name))
                 Instances.renameInstanceDirectory(mInstance, newName);
             mInstance.name = newName;
@@ -233,7 +370,9 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
 
     @Override
     public void onCropped(Bitmap contentBitmap) {
-        mInstanceIcon.setImageBitmap(contentBitmap);
+        // The new file icon wins over any static icon picked before
+        mPendingStaticIcon = null;
+        mInstanceIcon.setImageDrawable(new RoundedIconDrawable(new BitmapDrawable(getResources(), contentBitmap)));
         Log.i("bitmap", "w="+contentBitmap.getWidth() +" h="+contentBitmap.getHeight());
         try {
             mInstance.encodeNewIcon(contentBitmap);

@@ -1,5 +1,10 @@
 package git.artdeell.mojo;
 
+import git.artdeell.mojo.fragments.ContentDialogFragment;
+import git.artdeell.mojo.fragments.ContentPaneHost;
+import git.artdeell.mojo.fragments.MainMenuFragment;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import git.artdeell.mojo.utils.ThemeColors;
 import static android.os.Build.VERSION.SDK_INT;
 import static git.artdeell.mojo.MojoApplication.sExecutorService;
 
@@ -29,12 +34,14 @@ import android.provider.DocumentsProvider;
 import android.provider.OpenableColumns;
 import android.util.DisplayMetrics;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -47,6 +54,8 @@ import androidx.fragment.app.FragmentManager;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import git.artdeell.mojo.awt.AWTActivity;
 import git.artdeell.mojo.game.GameActivity;
@@ -55,6 +64,7 @@ import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutor;
 import git.artdeell.mojo.utils.lifecycle.ContextExecutorTask;
 import git.artdeell.mojo.utils.HashUtils;
+import git.artdeell.mojo.utils.McLogsApi;
 import git.artdeell.mojo.utils.maven.MavenName;
 import git.artdeell.mojo.utils.maven.MavenNameAdapter;
 import git.artdeell.mojo.utils.memory.MemoryHoleFinder;
@@ -74,6 +84,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.lang.ref.WeakReference;
@@ -82,8 +93,12 @@ import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 @SuppressWarnings("IOStreamConstructor")
 public final class Tools {
@@ -97,7 +112,7 @@ public final class Tools {
             .setPrettyPrinting()
             .create();
 
-    public static final String URL_HOME = "https://mojolauncher.ru";
+    public static final String URL_HOME = "https://copper.maxjubayeryt.com/";
     public static String NATIVE_LIB_DIR;
     public static String DIR_DATA; //Initialized later to get context
     public static File DIR_CACHE;
@@ -260,7 +275,7 @@ public final class Tools {
         int bgColor;
         // The status bars are completely transparent and will take their color from the inset view
         // background drawable.
-        if(!noSystemBars) bgColor = activity.getResources().getColor(R.color.background_status_bar);
+        if(!noSystemBars) bgColor = ThemeColors.surfaceContainer(activity);
         else bgColor = Color.BLACK;
 
         // On API 35 onwards, apps are edge-to-edge by default and are controlled entirely though the
@@ -373,7 +388,7 @@ public final class Tools {
 
         Runnable runnable = () -> {
             final String errMsg = showMore ? printToString(e) : rolledMessage != null ? rolledMessage : e.getMessage();
-            AlertDialog.Builder builder = new AlertDialog.Builder(ctx)
+            AlertDialog.Builder builder = new MaterialAlertDialogBuilder(ctx)
                     .setTitle(titleId)
                     .setMessage(errMsg)
                     .setPositiveButton(android.R.string.ok, (p1, p2) -> {
@@ -442,7 +457,7 @@ public final class Tools {
     }
 
     public static void dialog(final Context context, final CharSequence title, final CharSequence message) {
-        new AlertDialog.Builder(context)
+        new MaterialAlertDialogBuilder(context)
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null)
@@ -450,7 +465,7 @@ public final class Tools {
     }
 
     public static void dialog(final Context context, final int title, final int message) {
-        new AlertDialog.Builder(context)
+        new MaterialAlertDialogBuilder(context)
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null)
@@ -732,11 +747,45 @@ public final class Tools {
         }
     }
 
-    /** Swap the main fragment with another */
+    /** The two-pane screen content opens in: the content dialog while it is two-pane, else the main menu */
+    @Nullable
+    public static ContentPaneHost getContentPaneHost(FragmentActivity fragmentActivity) {
+        ContentDialogFragment dialog = ContentDialogFragment.current(fragmentActivity);
+        if(dialog != null) return dialog.isTwoPane() ? dialog : null;
+        return getTwoPaneMainMenu(fragmentActivity);
+    }
+
+    /** @return the two-pane main menu if it is the current screen of the activity, null otherwise */
+    @Nullable
+    public static MainMenuFragment getTwoPaneMainMenu(FragmentActivity fragmentActivity) {
+        Fragment current = fragmentActivity.getSupportFragmentManager().findFragmentById(R.id.container_fragment);
+        if(current instanceof MainMenuFragment && ((MainMenuFragment) current).isTwoPane()) {
+            return (MainMenuFragment) current;
+        }
+        return null;
+    }
+
+    /**
+     * Open a screen. In the two-pane landscape main menu it opens in the right pane,
+     * otherwise it swaps the main fragment with it.
+     */
     public static void swapFragment(FragmentActivity fragmentActivity , Class<? extends Fragment> fragmentClass,
                                     @Nullable String fragmentTag, @Nullable Bundle bundle) {
+        MainMenuFragment mainMenu = getTwoPaneMainMenu(fragmentActivity);
+        if(mainMenu != null && fragmentClass != MainMenuFragment.class
+                && mainMenu.openInPane(fragmentClass, fragmentTag, bundle)) return;
+        swapFragmentFullScreen(fragmentActivity, fragmentClass, fragmentTag, bundle);
+    }
+
+    /** Swap the main fragment with another, even if the main menu has a right pane to open it in */
+    public static void swapFragmentFullScreen(FragmentActivity fragmentActivity , Class<? extends Fragment> fragmentClass,
+                                    @Nullable String fragmentTag, @Nullable Bundle bundle) {
+        ContentDialogFragment contentDialog = ContentDialogFragment.current(fragmentActivity);
+        if(contentDialog != null) {
+            contentDialog.openScreen(fragmentClass, fragmentTag, bundle);
+            return;
+        }
         // When people tab out, it might happen
-        //TODO handle custom animations
         fragmentActivity.getSupportFragmentManager().beginTransaction()
                 .setReorderingAllowed(true)
                 .addToBackStack(fragmentClass.getName())
@@ -744,12 +793,40 @@ public final class Tools {
     }
 
     public static void backToMainMenu(FragmentActivity fragmentActivity) {
+        MainMenuFragment mainMenu = getTwoPaneMainMenu(fragmentActivity);
+        if(mainMenu != null) mainMenu.clearRightPane();
         fragmentActivity.getSupportFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+    }
 
+    /** Show the main menu: closes the screens of the right pane, or opens a new main menu if there is none */
+    public static void swapToMainMenu(FragmentActivity fragmentActivity) {
+        MainMenuFragment mainMenu = getTwoPaneMainMenu(fragmentActivity);
+        if(mainMenu != null) {
+            mainMenu.clearRightPane();
+            return;
+        }
+        swapFragmentFullScreen(fragmentActivity, MainMenuFragment.class, MainMenuFragment.TAG, null);
+    }
+
+    /** Back button of a screen: closes it in the content dialog, otherwise acts like the system Back */
+    public static void goBack(FragmentActivity fragmentActivity) {
+        ContentDialogFragment contentDialog = ContentDialogFragment.current(fragmentActivity);
+        if(contentDialog != null) contentDialog.goBack();
+        else fragmentActivity.onBackPressed();
     }
 
     /** Remove the current fragment */
     public static void removeCurrentFragment(FragmentActivity fragmentActivity){
+        ContentDialogFragment contentDialog = ContentDialogFragment.current(fragmentActivity);
+        if(contentDialog != null) {
+            contentDialog.goBack();
+            return;
+        }
+        MainMenuFragment mainMenu = getTwoPaneMainMenu(fragmentActivity);
+        if(mainMenu != null && mainMenu.isRightPaneActive()) {
+            mainMenu.popRightPane();
+            return;
+        }
         fragmentActivity.getSupportFragmentManager().popBackStack();
     }
 
@@ -797,13 +874,203 @@ public final class Tools {
         return string;
     }
 
+    /**
+     * Check whether a Minecraft version is at least {@code major.minor}.
+     * Handles release versions like "26.2", snapshot versions like
+     * "26.2-snapshot-1" and loader version ids like
+     * "fabric-loader-0.17.4-26.2" or "1.20.1-forge-47.2.0".
+     * The real game version is first read out of the client jar version.json,
+     * so renamed or custom version ids are detected reliably; id parsing is
+     * only the fallback for versions without a jar (or jars without a
+     * version.json, like old ones).
+     */
+    public static boolean isMcVersionAtLeast(String versionId, int major, int minor) {
+        String mc = getMcVersionFromClientJar(versionId);
+        if(mc == null) mc = extractMcVersion(versionId);
+        if(mc == null || mc.isEmpty()) return false;
+        String[] parts = mc.split("\\.");
+        try {
+            int vMajor = Integer.parseInt(parts[0]);
+            if(vMajor > major) return true;
+            if(vMajor < major) return false;
+            if(parts.length < 2) return minor == 0;
+            // Snapshots append a suffix to the minor segment, keep the numeric prefix
+            String minorPart = parts[1];
+            int digitsEnd = 0;
+            while(digitsEnd < minorPart.length() && Character.isDigit(minorPart.charAt(digitsEnd))) digitsEnd++;
+            if(digitsEnd == 0) return false;
+            return Integer.parseInt(minorPart.substring(0, digitsEnd)) >= minor;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Extract the plain Minecraft version out of a possibly loader-prefixed version id.
+     * Forge ids carry the game version before "-forge-", fabric-like ids after the last
+     * dash. NeoForge/BTA ids have no embedded game version and are returned as-is.
+     */
+    private static String extractMcVersion(String versionId) {
+        if(versionId == null) return null;
+        int forgeIndex = versionId.indexOf("-forge-");
+        if(forgeIndex != -1) return versionId.substring(0, forgeIndex);
+        if(versionId.contains("-loader-")) {
+            int lastDash = versionId.lastIndexOf('-');
+            if(lastDash != -1) return versionId.substring(lastDash + 1);
+        }
+        return versionId;
+    }
+
+    /** Plain Minecraft version per version id, null when the client jar has none. */
+    private static final Map<String, String> MC_JAR_VERSION_CACHE = new HashMap<>();
+
+    /**
+     * Read the real Minecraft version out of the version's client jar
+     * version.json. Loader version dirs inherit the jar from the base version
+     * they were installed over, so inheritsFrom is followed first. Renamed or
+     * custom version ids resolve to what the jar actually is instead of what
+     * the id claims. Returns null when the version has no client jar (or the
+     * jar has no version.json, like old versions): callers fall back to
+     * parsing the version id itself.
+     */
+    public static String getMcVersionFromClientJar(String versionId) {
+        if(versionId == null) return null;
+        synchronized (MC_JAR_VERSION_CACHE) {
+            String cached = MC_JAR_VERSION_CACHE.get(versionId);
+            if(cached != null) return cached.isEmpty() ? null : cached;
+        }
+        String version = readMcVersionFromClientJar(versionId);
+        synchronized (MC_JAR_VERSION_CACHE) {
+            MC_JAR_VERSION_CACHE.put(versionId, version == null ? "" : version);
+        }
+        return version;
+    }
+
+    private static String readMcVersionFromClientJar(String versionId) {
+        try {
+            File versionJson = new File(DIR_HOME_VERSION, versionId + "/" + versionId + ".json");
+            if(!versionJson.isFile()) return null;
+            String jarOwner = versionId;
+            JsonObject info = JsonParser.parseString(read(versionJson)).getAsJsonObject();
+            // Loader jsons have no jar of their own, follow inheritsFrom down
+            for(int depth = 0; depth < 5; depth++) {
+                String inherits = info.has("inheritsFrom") ? info.get("inheritsFrom").getAsString() : null;
+                if(inherits == null || inherits.equals(versionId)) break;
+                versionId = inherits;
+                jarOwner = versionId;
+                versionJson = new File(DIR_HOME_VERSION, versionId + "/" + versionId + ".json");
+                if(!versionJson.isFile()) break;
+                info = JsonParser.parseString(read(versionJson)).getAsJsonObject();
+            }
+            File jar = new File(DIR_HOME_VERSION, jarOwner + "/" + jarOwner + ".jar");
+            if(!jar.isFile()) return null;
+            try (ZipFile zip = new ZipFile(jar)) {
+                ZipEntry entry = zip.getEntry("version.json");
+                if(entry == null) return null;
+                JsonObject json;
+                try (InputStream in = zip.getInputStream(entry)) {
+                    json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+                }
+                String id = json.has("name") ? json.get("name").getAsString() : null;
+                if(id == null || id.isEmpty())
+                    id = json.has("id") ? json.get("id").getAsString() : null;
+                // Snapshots may carry their full id, strip the snapshot suffix
+                return id == null || id.isEmpty() ? null : extractMcVersion(id);
+            }
+        } catch (Exception e) {
+            Log.w("Tools", "Failed to read the client jar version of " + versionId, e);
+            return null;
+        }
+    }
+
     public static void runOnUiThread(Runnable runnable) {
         MAIN_HANDLER.post(runnable);
     }
 
-    /** Triggers the share intent chooser, with the latestlog file attached to it */
+    /** Shows a dialog letting the user pick between uploading the log to mclo.gs or sharing
+     *  the raw log file directly. */
     public static void shareLog(Context context){
+        shareLog(context, null);
+    }
+
+    /** Same as {@link #shareLog(Context)}, but invokes {@code onFinished} once the whole share
+     *  flow is over: the dialog was cancelled, the raw file share was started, or the mclo.gs
+     *  link was uploaded and handed to the share sheet. Meant for hosts that must finish()
+     *  afterwards (like ExitActivity), since finishing earlier would tear down the dialogs
+     *  and the upload this flow still needs the host for. If the mclo.gs upload fails and a
+     *  callback was given, the share dialog is shown again so the user can retry or cancel. */
+    public static void shareLog(Context context, @Nullable Runnable onFinished){
+        View dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_share_log, null);
+        final boolean[] picked = {false};
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.share_log_dialog_title)
+                .setView(dialogView)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setOnDismissListener(d -> {
+                    if(!picked[0] && onFinished != null) onFinished.run();
+                })
+                .create();
+
+        dialogView.findViewById(R.id.share_log_mclogs_button).setOnClickListener(v -> {
+            picked[0] = true;
+            dialog.dismiss();
+            shareLogToMcLogs(context, onFinished);
+        });
+        dialogView.findViewById(R.id.share_log_file_button).setOnClickListener(v -> {
+            picked[0] = true;
+            dialog.dismiss();
+            shareLogFile(context);
+            if(onFinished != null) onFinished.run();
+        });
+
+        dialog.show();
+    }
+
+    /** Triggers the share intent chooser, with the latestlog file attached to it */
+    private static void shareLogFile(Context context){
         openPath(context, new File(Tools.DIR_GAME_HOME, "latestlog.txt"), true);
+    }
+
+    /** Uploads the latest log file to mclo.gs and shares the resulting link, copying it to the
+     *  clipboard as well so it isn't lost if the share sheet gets dismissed. */
+    private static void shareLogToMcLogs(Context context, @Nullable Runnable onFinished){
+        final File logFile = new File(Tools.DIR_GAME_HOME, "latestlog.txt");
+        final AlertDialog progressDialog = new MaterialAlertDialogBuilder(context)
+                .setView(R.layout.dialog_share_log_progress)
+                .setCancelable(false)
+                .show();
+
+        sExecutorService.execute(() -> {
+            try {
+                String url = McLogsApi.upload(logFile);
+                Tools.runOnUiThread(() -> {
+                    progressDialog.dismiss();
+
+                    ClipboardManager clipboardManager = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if(clipboardManager != null) clipboardManager.setPrimaryClip(ClipData.newPlainText("mclo.gs", url));
+                    Toast.makeText(context, R.string.share_log_mclogs_copied, Toast.LENGTH_SHORT).show();
+
+                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                    shareIntent.setType("text/plain");
+                    shareIntent.putExtra(Intent.EXTRA_TEXT, url);
+                    Intent chooserIntent = Intent.createChooser(shareIntent, url);
+                    chooserIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    context.startActivity(chooserIntent);
+                    if(onFinished != null) onFinished.run();
+                });
+            } catch (IOException e) {
+                Tools.runOnUiThread(() -> {
+                    progressDialog.dismiss();
+                    if(onFinished == null) {
+                        Tools.showError(context, R.string.share_log_mclogs_error, e);
+                    } else {
+                        Toast.makeText(context, context.getString(R.string.share_log_mclogs_error) + ": " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        shareLog(context, onFinished);
+                    }
+                });
+            }
+        });
     }
 
     /**
@@ -873,7 +1140,7 @@ public final class Tools {
     }
 
     public static void dialogForceClose(Context ctx) {
-        new android.app.AlertDialog.Builder(ctx)
+        new MaterialAlertDialogBuilder(ctx)
                 .setMessage(R.string.mcn_exit_confirm)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (p1, p2) -> {

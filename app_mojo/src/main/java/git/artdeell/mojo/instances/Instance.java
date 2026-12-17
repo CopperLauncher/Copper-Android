@@ -22,7 +22,10 @@ public class Instance extends DisplayInstance {
     public static final String VERSION_LATEST_SNAPSHOT = "latest_snapshot";
 
     public InstanceInstaller installer;
+    /** Id of the mod loader the instance was created with ("fabric", "legacy-fabric", "bta-babric"...), null when unknown */
+    public String loader;
     public String renderer;
+    public String backend;
     public String jvmArgs;
     public int argsMode;
     public String selectedRuntime;
@@ -86,9 +89,28 @@ public class Instance extends DisplayInstance {
         }
     }
 
+    /**
+     * Switch the instance to one of the static icons. The custom icon file takes priority over
+     * the static icon, so it is deleted.
+     * @param name the static icon name, see {@link InstanceIconProvider}
+     * @throws IOException when the custom icon file can't be deleted
+     */
+    public void useStaticIcon(String name) throws IOException {
+        File customIcon = getInstanceIconLocation();
+        if(customIcon.exists() && !customIcon.delete()) {
+            throw new IOException("Failed to delete the custom icon " + customIcon);
+        }
+        icon = name;
+    }
+
     public String getLaunchRenderer() {
         if(Tools.isValidString(renderer)) return renderer;
         return LauncherPreferences.PREF_RENDERER;
+    }
+
+    public String getLaunchBackend() {
+        if(Tools.isValidString(backend)) return backend;
+        return null;
     }
 
     public String getLaunchArgs() {

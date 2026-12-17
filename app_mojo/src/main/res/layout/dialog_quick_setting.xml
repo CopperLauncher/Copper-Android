@@ -11,6 +11,16 @@
 
     <!-- Resolution settings -->
     <TextView
+        android:id="@+id/quickSlider_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/slider_tap_hint_values"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
         android:id="@+id/editResolution_textView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -20,7 +30,7 @@
         android:text="@string/mcl_setting_title_resolution_scaler"
 
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@id/quickSlider_hint" />
 
     <com.kdt.CustomSeekbar
         android:id="@+id/editResolution_seekbar"
@@ -46,32 +56,32 @@
         app:layout_constraintTop_toTopOf="@id/editResolution_textView" />
 
     <!-- Gyroscope settings -->
-    <androidx.appcompat.widget.SwitchCompat
+    <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/checkboxGyro"
         android:layout_width="match_parent"
         android:layout_height="@dimen/_36sdp"
         android:text="@string/preference_enable_gyro_title"
 
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/editResolution_seekbar"/>
+        app:layout_constraintTop_toBottomOf="@id/editResolution_seekbar" />
 
-    <androidx.appcompat.widget.SwitchCompat
+    <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/checkboxGyroX"
         android:layout_width="match_parent"
         android:layout_height="@dimen/_36sdp"
         android:text="@string/preference_gyro_invert_x_axis"
 
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/checkboxGyro"/>
+        app:layout_constraintTop_toBottomOf="@id/checkboxGyro" />
 
-    <androidx.appcompat.widget.SwitchCompat
+    <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/checkboxGyroY"
         android:layout_width="match_parent"
         android:layout_height="@dimen/_36sdp"
         android:text="@string/preference_gyro_invert_y_axis"
 
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/checkboxGyroX"/>
+        app:layout_constraintTop_toBottomOf="@id/checkboxGyroX" />
 
     <!-- Gyroscope sensitivity -->
     <TextView
@@ -151,14 +161,14 @@
         app:layout_constraintTop_toTopOf="@id/editMouseSpeed_textView" />
 
     <!-- Gesture toggle -->
-    <androidx.appcompat.widget.SwitchCompat
+    <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/checkboxGesture"
         android:layout_width="match_parent"
         android:layout_height="@dimen/_36sdp"
         android:text="@string/mcl_disable_gestures"
 
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/editMouseSpeed_seekbar"/>
+        app:layout_constraintTop_toBottomOf="@id/editMouseSpeed_seekbar" />
 
     <!-- gesture settings -->
     <TextView

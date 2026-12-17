@@ -1,0 +1,12 @@
+diff --git a/src/video/SDL_egl.c b/src/video/SDL_egl.c
+index 6af2e73..a4f3800 100644
+--- a/src/video/SDL_egl.c
++++ b/src/video/SDL_egl.c
+@@ -1281,6 +1281,7 @@ bool SDL_EGL_SwapBuffers(SDL_VideoDevice *_this, EGLSurface egl_surface)
+     if (!_this->egl_data->eglSwapBuffers(_this->egl_data->egl_display, egl_surface)) {
+         return SDL_EGL_SetError("unable to show color buffer in an OS-native window", "eglSwapBuffers");
+     }
++    mojoexec_frame_presented(); // for the launcher's FPS counter
+     return true;
+ }
+ 

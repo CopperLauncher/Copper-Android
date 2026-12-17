@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/_60sdp"
+    android:paddingHorizontal="@dimen/padding_large"
+    android:paddingVertical="@dimen/padding_moderate">
+
+    <ImageView
+        android:id="@+id/selector_view_icon"
+        android:layout_width="@dimen/_30sdp"
+        android:layout_height="@dimen/_30sdp"
+        android:layout_marginStart="@dimen/_8sdp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_px_volcano"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/selector_view_name"
+        style="@style/TextAppearance.AppCompat.Body1"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/_8sdp"
+        android:layout_marginTop="@dimen/_4sdp"
+        android:layout_marginEnd="@dimen/_8sdp"
+        android:textSize="@dimen/_12ssp"
+        android:maxLines="1"
+        android:ellipsize="end"
+
+        app:layout_constraintStart_toEndOf="@+id/selector_view_icon"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintEnd_toStartOf="@+id/selector_view_setdefaultbtn"
+        tools:text="Driver name" />
+
+    <TextView
+        android:id="@+id/selector_view_ext_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/_8sdp"
+        android:layout_marginTop="@dimen/_4sdp"
+        android:layout_marginEnd="@dimen/_8sdp"
+        android:textSize="@dimen/_10ssp"
+        android:maxLines="1"
+        android:ellipsize="end"
+
+        app:layout_constraintStart_toEndOf="@+id/selector_view_icon"
+        app:layout_constraintTop_toBottomOf="@+id/selector_view_name"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@+id/selector_view_setdefaultbtn"
+        tools:text="Author - version" />
+
+    <ImageButton
+        android:id="@+id/selector_view_removebtn"
+        android:layout_width="@dimen/_35sdp"
+        android:layout_height="0dp"
+        android:layout_marginEnd="@dimen/_8sdp"
+        android:background="?attr/selectableItemBackground"
+        android:paddingVertical="@dimen/padding_heavy"
+        android:scaleType="fitCenter"
+
+        android:src="@drawable/ic_px_trash"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.5"
+        tools:visibility="visible" />
+
+    <Button
+        android:id="@+id/selector_view_setdefaultbtn"
+        style="@style/Widget.Copper.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="0dp"
+        android:layout_marginEnd="@dimen/_8sdp"
+
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@+id/selector_view_removebtn"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.5"
+        tools:visibility="visible" />
+</androidx.constraintlayout.widget.ConstraintLayout>

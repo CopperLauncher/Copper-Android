@@ -13,6 +13,7 @@ import git.artdeell.mojo.vulkan.driver.AdrenoDriver;
 import git.artdeell.mojo.vulkan.driver.BuiltinDriver;
 import git.artdeell.mojo.vulkan.driver.DisplayDriver;
 import git.artdeell.mojo.vulkan.driver.Driver;
+import git.artdeell.mojo.vulkan.driver.SystemDriver;
 
 import java.io.File;
 import java.io.IOException;
@@ -31,6 +32,7 @@ public class DriverManager {
     private static final String METADATA_FILENAME = "meta.json";
     public static final String TAG = "DriverManager";
     public static final BuiltinDriver DEFAULT_DRIVER = new BuiltinDriver();
+    public static final SystemDriver SYSTEM_DRIVER = new SystemDriver();
     // Must be in the exec place, /sdcard/... is noexec
     private static final File packagesPath = new File(Tools.DIR_DATA, "vulkan-drivers");
     private static Boolean supported = null;
@@ -51,9 +53,12 @@ public class DriverManager {
      * @return A driver
      */
     public static Driver getPreferredDriver() {
-        Driver driver = LauncherPreferences.PREF_VULKAN_DRIVER == null ? DEFAULT_DRIVER : loadDriver(LauncherPreferences.PREF_VULKAN_DRIVER);
+        String pref = LauncherPreferences.PREF_VULKAN_DRIVER;
+        if (pref == null) return DEFAULT_DRIVER;
+        if (SystemDriver.HASH.equals(pref)) return SYSTEM_DRIVER;
+        Driver driver = loadDriver(pref);
         if(driver == null) {
-            Log.e(TAG, "Failed to load preferred driver package " + LauncherPreferences.PREF_VULKAN_DRIVER);
+            Log.e(TAG, "Failed to load preferred driver package " + pref);
             return DEFAULT_DRIVER;
         }
         return driver;
@@ -76,6 +81,13 @@ public class DriverManager {
     }
 
     /**
+     * @return True when the system (OS-provided) Vulkan driver is selected
+     */
+    public static boolean isSystemDriverPreferred() {
+        return SystemDriver.HASH.equals(LauncherPreferences.PREF_VULKAN_DRIVER);
+    }
+
+    /**
      * Gets the hash string of a preferred driver
      * @return A hash
      */
@@ -89,7 +101,7 @@ public class DriverManager {
      */
     public static String getPreferredDriverLibraryPath(){
         Driver driver = getPreferredDriver();
-        if(driver instanceof BuiltinDriver) return driver.getMainLibrary(); // Default driver should be in the library path already
+        if(driver instanceof BuiltinDriver || driver instanceof SystemDriver) return driver.getMainLibrary(); // Default/system driver should be in the library path already
         File path = new File(packagesPath,  (driver.getHash() + "/" + driver.getMainLibrary()));
         if(path.exists()) return path.getAbsolutePath();
 
@@ -104,7 +116,7 @@ public class DriverManager {
      */
     public static String getPreferredDriverRootPath(){
         Driver driver = getPreferredDriver();
-        if(driver instanceof BuiltinDriver) return null; // Already in the library path
+        if(driver instanceof BuiltinDriver || driver instanceof SystemDriver) return null; // Already in the library path
         File path = new File(packagesPath,  driver.getHash());
         if(path.exists())
             return path.getAbsolutePath();
@@ -116,13 +128,27 @@ public class DriverManager {
      * @param driver A driver to set
      */
     public static void setPreferredDriver(Driver driver){
-        if(driver == null || driver instanceof BuiltinDriver) driver = DEFAULT_DRIVER;
-        LauncherPreferences.PREF_VULKAN_DRIVER = driver.getHash(); // Builtin will return null
+        if(driver == null || driver instanceof BuiltinDriver) {
+            // null keeps meaning the bundled built-in driver
+            LauncherPreferences.PREF_VULKAN_DRIVER = null;
+            LauncherPreferences.DEFAULT_PREF.edit().putString("customVulkanDriver", (String) null).apply();
+            return;
+        }
+        LauncherPreferences.PREF_VULKAN_DRIVER = driver.getHash();
         LauncherPreferences.DEFAULT_PREF.edit().putString("customVulkanDriver", LauncherPreferences.PREF_VULKAN_DRIVER).apply();
     }
 
+    /**
+     * Clears the preferred driver, switching back to the system driver.
+     * Does NOT remove any installed driver packages from disk.
+     */
+    public static void clearPreferredDriver() {
+        LauncherPreferences.PREF_VULKAN_DRIVER = SystemDriver.HASH;
+        LauncherPreferences.DEFAULT_PREF.edit().putString("customVulkanDriver", SystemDriver.HASH).apply();
+    }
+
     public static File getDriverRoot(Driver driver) {
-        if(driver instanceof BuiltinDriver) return null;
+        if(driver instanceof BuiltinDriver || driver instanceof SystemDriver) return null;
         File root = new File(packagesPath, driver.getHash());
         if(root.exists() && root.isDirectory()) return root;
         else return null;
@@ -301,7 +327,7 @@ public class DriverManager {
             return false;
         try {
             org.apache.commons.io.FileUtils.deleteDirectory(path);
-            setPreferredDriver(null);
+            if(name.equals(LauncherPreferences.PREF_VULKAN_DRIVER)) clearPreferredDriver();
             return true;
         } catch (IOException e) {
             Log.e(TAG, "Unable to remove driver package " + name);

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_dialog_rounded"
+    android:clipToOutline="true"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/content_host_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="2dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/content_host_back"
+            style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:contentDescription="@string/global_back"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            app:icon="@drawable/ic_px_arrow_left"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="20dp" />
+
+        <HorizontalScrollView
+            android:id="@+id/content_host_chips"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:overScrollMode="never"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="4dp">
+
+                <TextView
+                    android:id="@+id/content_host_mods"
+                    style="@style/ContentTabChip"
+                    android:text="@string/mcl_content_mods" />
+
+                <TextView
+                    android:id="@+id/content_host_resourcepacks"
+                    style="@style/ContentTabChip"
+                    android:text="@string/mcl_content_resourcepacks" />
+
+                <TextView
+                    android:id="@+id/content_host_shaderpacks"
+                    style="@style/ContentTabChip"
+                    android:text="@string/mcl_content_shaderpacks" />
+
+                <TextView
+                    android:id="@+id/content_host_worlds"
+                    style="@style/ContentTabChip"
+                    android:text="@string/mcl_content_worlds" />
+
+                <TextView
+                    android:id="@+id/content_host_datapacks"
+                    style="@style/ContentTabChip"
+                    android:text="@string/mcl_content_datapacks" />
+
+                <TextView
+                    android:id="@+id/content_host_screenshots"
+                    style="@style/ContentTabChip"
+                    android:text="@string/mcl_content_screenshots" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/content_host_filter"
+            style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:contentDescription="@string/content_picker_filter"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:visibility="gone"
+            app:icon="@drawable/ic_px_filter"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="20dp" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/right_pane_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+</LinearLayout>

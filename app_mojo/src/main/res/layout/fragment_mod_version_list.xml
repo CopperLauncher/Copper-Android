@@ -4,9 +4,13 @@
     android:layout_height="match_parent"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical"
-    android:background="@color/background_app"
+    android:background="?attr/colorSurface"
     android:paddingHorizontal="@dimen/fragment_padding_medium">
 
+    <include
+        layout="@layout/include_mg_back_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 
     <TextView
         android:id="@+id/title_textview"
@@ -32,10 +36,10 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:text=""
-        android:textColor="@color/primary_text" />
+        android:textColor="?attr/colorOnSurface" />
 
     <ExpandableListView
-        android:scrollbarThumbVertical="@color/minebutton_color"
+        android:scrollbarThumbVertical="?attr/colorPrimary"
         android:id="@+id/mod_dl_expandable_version_list"
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -59,7 +63,7 @@
             android:layout_weight="1"
             android:gravity="center_vertical"
             android:text="@string/modloader_dl_failed_to_load_list"
-            android:textColor="#FFFF0000"
+            android:textColor="?attr/colorError"
             android:textStyle="bold" />
 
         <Button
@@ -69,9 +73,9 @@
             android:text="@string/global_retry" />
     </LinearLayout>
 
-    <ProgressBar
+    <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/mod_dl_list_progress"
-        style="@style/Widget.AppCompat.ProgressBar.Horizontal"
+        style="@style/Widget.Copper.LinearProgress"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:indeterminate="true" />

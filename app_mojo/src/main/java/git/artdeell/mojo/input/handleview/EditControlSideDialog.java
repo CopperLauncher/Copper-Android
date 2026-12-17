@@ -14,9 +14,8 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.SeekBar;
 import android.widget.Spinner;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import android.widget.TextView;
-
-import androidx.appcompat.widget.SwitchCompat;
 
 import com.kdt.SideDialogView;
 
@@ -35,6 +34,7 @@ import git.artdeell.mojo.input.buttons.ControlInterface;
 import git.artdeell.mojo.utils.CropperUtils;
 import git.artdeell.mojo.utils.interfaces.SimpleItemSelectedListener;
 import git.artdeell.mojo.utils.interfaces.SimpleSeekBarListener;
+import git.artdeell.mojo.prefs.SliderValueDialog;
 import git.artdeell.mojo.utils.interfaces.SimpleTextWatcher;
 
 import java.util.List;
@@ -63,7 +63,7 @@ public class EditControlSideDialog extends SideDialogView {
         }
     };
     private EditText mNameEditText, mWidthEditText, mHeightEditText;
-    private SwitchCompat mToggleSwitch, mPassthroughSwitch, mSwipeableSwitch, mForwardLockSwitch, mAbsoluteTrackingSwitch;
+    private MaterialSwitch mToggleSwitch, mPassthroughSwitch, mSwipeableSwitch, mForwardLockSwitch, mAbsoluteTrackingSwitch;
     private Spinner mOrientationSpinner;
     private final TextView[] mKeycodeTextviews = new TextView[4];
     private SeekBar mStrokeWidthSeekbar, mCornerRadiusSeekbar, mAlphaSeekbar;
@@ -470,6 +470,11 @@ public class EditControlSideDialog extends SideDialogView {
         });
 
 
+        bindValueInput(mStrokeWidthTextView, mStrokePercentTextView, mStrokeWidthSeekbar);
+        bindValueInput(mCornerRadiusTextView, mCornerRadiusPercentTextView, mCornerRadiusSeekbar);
+        bindValueInput(mDialogContent.findViewById(R.id.editButtonOpacity_textView),
+                mAlphaPercentTextView, mAlphaSeekbar);
+
         for (int i = 0; i < mKeycodeSpinners.length; ++i) {
             int finalI = i;
             mKeycodeTextviews[i].setOnClickListener(v -> mKeycodeSpinners[finalI].performClick());
@@ -579,4 +584,9 @@ public class EditControlSideDialog extends SideDialogView {
         mCurrentlyEditedButton.getControlView().addOnLayoutChangeListener(mLayoutChangedListener);
     }
 
+
+    private void bindValueInput(TextView title, TextView value, SeekBar bar) {
+        SliderValueDialog.attach(title, title.getText(), bar, 0);
+        SliderValueDialog.attach(value, title.getText(), bar, 0);
+    }
 }

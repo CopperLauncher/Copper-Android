@@ -1,9 +1,11 @@
 package git.artdeell.mojo.prefs;
 
+import git.artdeell.mojo.utils.ThemeColors;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Color;
+import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.View;
 import android.widget.SeekBar;
@@ -25,6 +27,13 @@ public class CustomSeekBarPreference extends SeekBarPreference {
     private TextView mTextView;
     /** Seekbar increment in case the max gets set */
     private final int mIncrement;
+    /** Called when the preference row (not the slider itself) is tapped */
+    private OnRowClickListener mRowClickListener;
+
+    /** Lets the owner react to a tap on the row, e.g. to open a dialog for typing the value */
+    public interface OnRowClickListener {
+        void onRowClick(CustomSeekBarPreference preference);
+    }
 
 
     @SuppressLint("PrivateResource")
@@ -61,7 +70,25 @@ public class CustomSeekBarPreference extends SeekBarPreference {
     public void onBindViewHolder(@NonNull PreferenceViewHolder view) {
         super.onBindViewHolder(view);
         TextView titleTextView = (TextView) view.findViewById(android.R.id.title);
-        titleTextView.setTextColor(Color.WHITE);
+        titleTextView.setTextColor(ThemeColors.onSurface(titleTextView.getContext()));
+
+        // The preference is not selectable (so the slider keeps working), which makes the
+        // framework mark the row as non-clickable. Make it clickable again for the row itself;
+        // touches on the slider are still consumed by the slider.
+        view.itemView.setClickable(true);
+        view.itemView.setOnClickListener(v -> {
+            if (!isEnabled()) return;
+            if (mRowClickListener != null) mRowClickListener.onRowClick(this);
+            else SliderValueDialog.show(getContext(), getTitle(), getValue(), mMin, getMax(), this::setValue);
+        });
+
+        TextView summaryView = (TextView) view.findViewById(android.R.id.summary);
+        if (summaryView != null) {
+            CharSequence summary = getSummary();
+            String hint = getContext().getString(R.string.slider_tap_hint);
+            summaryView.setVisibility(View.VISIBLE);
+            summaryView.setText(TextUtils.isEmpty(summary) ? hint : summary + "\n" + hint);
+        }
 
         mTextView = (TextView) view.findViewById(R.id.seekbar_value);
         mTextView.setTextAlignment(View.TEXT_ALIGNMENT_TEXT_START);
@@ -97,6 +124,17 @@ public class CustomSeekBarPreference extends SeekBarPreference {
         });
 
         updateTextViewWithSuffix();
+    }
+
+    /** Sets the listener notified when the preference row is tapped, or null to disable it */
+    public void setOnRowClickListener(OnRowClickListener listener) {
+        mRowClickListener = listener;
+        notifyChanged();
+    }
+
+    /** @return the minimum value, as configured through the XML attribute or {@link #setMin(int)} */
+    public int getMinValue() {
+        return mMin;
     }
 
     /**

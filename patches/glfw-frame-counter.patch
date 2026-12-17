@@ -1,0 +1,12 @@
+diff --git a/src/egl_context.c b/src/egl_context.c
+index 8fecee0..bd3792a 100644
+--- a/src/egl_context.c
++++ b/src/egl_context.c
+@@ -325,6 +325,7 @@ static void swapBuffersEGL(_GLFWwindow* window)
+ #endif
+ 
+     eglSwapBuffers(_glfw.egl.display, window->context.egl.surface);
++    mojoexec_frame_presented(); // for the launcher's FPS counter
+ }
+ 
+ static void swapIntervalEGL(int interval)
