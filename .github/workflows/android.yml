@@ -6,8 +6,12 @@ on:
   pull_request:
     types: [labeled]
 
+env:
+    CCACHE_NOHASHDIR: "true"
+
 permissions:
   contents: write
+  actions: write
 
 jobs:
   build:
@@ -54,6 +58,13 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+
+      - name: Setup CCache
+        uses: jianmingyong/ccache-action@v1
+        with:
+          ccache-key-prefix: ccache_cache_1
+          max-size: 1G
+
       - name: Create out directory
         run: mkdir out
       # Release APKs are built on every branch of the main repo (not for pull requests, they don't get secrets)
