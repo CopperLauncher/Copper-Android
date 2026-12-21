@@ -15,12 +15,9 @@
 
 #include <mojoexec.h>
 #include <vulkan/vulkan.h>
-#include <mojoexec.h>
 
 // Vulkan frames never pass through the EGL swap of the window libraries, so they are counted here.
 
-static PFN_vkGetInstanceProcAddr real_get_instance_proc_addr;
-static PFN_vkGetDeviceProcAddr real_get_device_proc_addr;
 static PFN_vkQueuePresentKHR real_queue_present;
 
 static VKAPI_ATTR VkResult VKAPI_CALL counted_queue_present(VkQueue queue, const VkPresentInfoKHR *info) {
@@ -31,35 +28,17 @@ static VKAPI_ATTR VkResult VKAPI_CALL counted_queue_present(VkQueue queue, const
     return result;
 }
 
-static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL hooked_get_instance_proc_addr(VkInstance instance, const char *name);
-static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL hooked_get_device_proc_addr(VkDevice device, const char *name);
-
-// Swaps the functions that lead to the present call for ours, everything else passes through
+// Do NOT wrap vkGetInstanceProcAddr / vkGetDeviceProcAddr here: SDL3 resolves
+// them directly with dlsym(), and Minecraft 26.4+ (RenderPearl) compares the
+// pointer returned to LWJGL against SDL_Vulkan_GetVkGetInstanceProcAddr() and
+// aborts with "vkGetInstanceProcAddr mismatch" if they differ.
 static void* wrap_vulkan_function(const char *name, void *function) {
     if(function == NULL || name == NULL) return function;
     if(strcmp(name, "vkQueuePresentKHR") == 0) {
         real_queue_present = (PFN_vkQueuePresentKHR) function;
         return (void*) counted_queue_present;
     }
-    if(strcmp(name, "vkGetDeviceProcAddr") == 0) {
-        real_get_device_proc_addr = (PFN_vkGetDeviceProcAddr) function;
-        return (void*) hooked_get_device_proc_addr;
-    }
-    if(strcmp(name, "vkGetInstanceProcAddr") == 0) {
-        real_get_instance_proc_addr = (PFN_vkGetInstanceProcAddr) function;
-        return (void*) hooked_get_instance_proc_addr;
-    }
     return function;
-}
-
-static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL hooked_get_instance_proc_addr(VkInstance instance, const char *name) {
-    void *function = (void*) real_get_instance_proc_addr(instance, name);
-    return (PFN_vkVoidFunction) wrap_vulkan_function(name, function);
-}
-
-static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL hooked_get_device_proc_addr(VkDevice device, const char *name) {
-    void *function = (void*) real_get_device_proc_addr(device, name);
-    return (PFN_vkVoidFunction) wrap_vulkan_function(name, function);
 }
 
 static jlong ndlsym_counted(__attribute__((unused)) JNIEnv *env,
