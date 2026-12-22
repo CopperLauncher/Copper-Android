@@ -15,6 +15,7 @@ import git.artdeell.mojo.game.renderer.extra.GLESProvider;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.utils.JREUtils;
 import git.artdeell.mojo.utils.jre.GameRunner;
+import git.artdeell.mojo.utils.plugins.LibraryPlugin;
 
 import java.io.File;
 import java.util.Map;
@@ -28,8 +29,16 @@ import git.artdeell.mojoexec.MojoExec;
 public abstract class GLESRenderSpec implements RenderSpec {
     private boolean nsBypass = false;
     protected abstract int glesVersion();
+
+    private static void putMgAngleDir(Context context, Map<String, String> envMap) {
+        LibraryPlugin angle = LibraryPlugin.discoverPlugin(context, LibraryPlugin.ID_ANGLE_PLUGIN);
+        if (angle != null) envMap.put("MG_ANGLE_DIR", angle.getLibraryPath());
+    }
     public void setupEnvironment(Context context, Map<String, String> envMap) {
-        GLESProvider provider = GLESProvider.getGlesProvider(context, LauncherPreferences.PREF_USE_ANGLE, LauncherPreferences.PREF_USE_SYSTEM_ANGLE);
+        Instance instance = Instances.loadSelectedInstance();
+        boolean angle = instance != null ? instance.shouldUseAngle() : LauncherPreferences.PREF_USE_ANGLE;
+        boolean systemAngle = instance != null ? instance.shouldUseSystemAngle() : LauncherPreferences.PREF_USE_SYSTEM_ANGLE;
+        GLESProvider provider = GLESProvider.getGlesProvider(context, angle, systemAngle);
         Log.i("GLESRenderSpec", "Using GLESProvider: " + provider.type());
         provider.setEnvironment(envMap);
         this.nsBypass = provider.requiresNamespace();
@@ -101,6 +110,7 @@ public abstract class GLESRenderSpec implements RenderSpec {
 
        public void setupEnvironment(Context context, Map<String, String> envMap) {
           envMap.put("MG_DIR_PATH", Tools.DIR_DATA + "/MobileGlues");
+          putMgAngleDir(context, envMap);
        }
 
        public String tag() {
@@ -140,6 +150,7 @@ public abstract class GLESRenderSpec implements RenderSpec {
            // SFPEW wraps MobileGlues for better stability but why not LTW? Idk
            envMap.put("SFPEW_EGL", "libmobileglues.so");
            envMap.put("MG_DIR_PATH", Tools.DIR_DATA + "/MobileGlues");
+           putMgAngleDir(context, envMap);
          }
          // If Angelica is present, don't set SFPEW_EGL (Angelica provides its own FPE)
        }

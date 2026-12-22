@@ -1071,4 +1071,12 @@
     <string name="content_downloads_size">%1$s of %2$s</string>
     <string name="content_downloads_size_unknown">%s</string>
     <string name="content_downloads_indicator_description">In progress, tap for details</string>
+    <string name="instance_use_angle">Use ANGLE for this instance (might help FPS)</string>
+    <string name="instance_use_system_angle">Use system ANGLE for this instance</string>
+    <string name="instance_angle_enabled">ANGLE enabled for this instance</string>
+    <string name="instance_angle_disabled">ANGLE disabled for this instance</string>
+    <string name="instance_system_angle_enabled">System ANGLE enabled for this instance</string>
+    <string name="instance_system_angle_disabled">System ANGLE disabled for this instance</string>
+    <string name="local_login_buy_game_title">Buy Minecraft</string>
+    <string name="local_login_buy_game">While local account is free, Minecraft is a paid game. We believe everyone should have a chance to try it, and hope that one day you will purchase it.</string>
 </resources>

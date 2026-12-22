@@ -26,12 +26,14 @@ import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 import git.artdeell.mojo.game.renderer.RendererCache;
+import git.artdeell.mojo.game.renderer.extra.GLESProvider;
 import git.artdeell.mojo.instances.Instance;
 import git.artdeell.mojo.instances.InstanceShortcut;
 import git.artdeell.mojo.instances.Instances;
@@ -60,6 +62,7 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
     private TextView mDefaultVersion, mDefaultControl;
     private ImageView mInstanceIcon;
     private CheckBox mSharedDataCheckbox;
+    private MaterialSwitch mAngleSwitch, mSystemAngleSwitch;
     private int mRecommendedIconSize;
     /** Name of the static icon picked in the icon dialog, applied on save. Null when none was picked */
     private String mPendingStaticIcon;
@@ -295,12 +298,41 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
         mDefaultControl.setText(mSelectedControlLayout == null ? nullToEmpty(instance.controlLayout) : mSelectedControlLayout);
         mSharedDataCheckbox.setChecked(instance.sharedData);
 
+        // Each switch is only shown when its ANGLE libraries can actually be used
+        boolean angle = new GLESProvider.ExternalAngleProvider(context).supported();
+        boolean systemAngle = new GLESProvider.SystemAngleProvider().supported();
+        mAngleSwitch.setVisibility(angle ? View.VISIBLE : View.GONE);
+        mSystemAngleSwitch.setVisibility(systemAngle ? View.VISIBLE : View.GONE);
+        showAngleState(instance);
+
         // Backend spinner (only relevant for MC 26.2+)
         if(mDefaultBackend.getVisibility() == View.VISIBLE) {
             int backendIndex = mBackendValues.indexOf(instance.backend);
             if(backendIndex == -1) backendIndex = 0;
             mDefaultBackend.setSelection(backendIndex);
         }
+    }
+
+    /** Loads the switches. Listeners are detached so that changing one from code stores nothing */
+    private void showAngleState(@NonNull Instance instance) {
+        mAngleSwitch.setOnCheckedChangeListener(null);
+        mSystemAngleSwitch.setOnCheckedChangeListener(null);
+        mAngleSwitch.setChecked(instance.shouldUseAngle());
+        mSystemAngleSwitch.setChecked(instance.shouldUseSystemAngle());
+        mAngleSwitch.setOnCheckedChangeListener((button, checked) -> {
+            mInstance.useAngle = checked;
+            if(checked) mInstance.useSystemAngle = false;
+            showAngleState(mInstance);
+            Toast.makeText(button.getContext(), checked ? R.string.instance_angle_enabled
+                    : R.string.instance_angle_disabled, Toast.LENGTH_SHORT).show();
+        });
+        mSystemAngleSwitch.setOnCheckedChangeListener((button, checked) -> {
+            mInstance.useSystemAngle = checked;
+            if(checked) mInstance.useAngle = false;
+            showAngleState(mInstance);
+            Toast.makeText(button.getContext(), checked ? R.string.instance_system_angle_enabled
+                    : R.string.instance_system_angle_disabled, Toast.LENGTH_SHORT).show();
+        });
     }
 
     private void bindViews(@NonNull View view){
@@ -321,6 +353,8 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
         mVersionSelectButton = view.findViewById(R.id.vprof_editor_version_button);
         mInstanceIcon = view.findViewById(R.id.vprof_editor_instance_icon);
         mSharedDataCheckbox = view.findViewById(R.id.vprof_editor_data_checkbox_container);
+        mAngleSwitch = view.findViewById(R.id.vprof_editor_instance_angle);
+        mSystemAngleSwitch = view.findViewById(R.id.vprof_editor_instance_system_angle);
     }
 
     private void save(){

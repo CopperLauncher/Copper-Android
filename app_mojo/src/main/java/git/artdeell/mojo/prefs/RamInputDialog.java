@@ -7,13 +7,11 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.view.WindowManager;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -45,14 +43,6 @@ public final class RamInputDialog {
         input.setText(String.valueOf(current));
         input.setSelection(input.length());
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.mcl_memory_allocation)
-                .setView(view)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, null) // real handler set below, so invalid input doesn't dismiss
-                .create();
-        dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
-
         // Keep the "free RAM" line up to date while the dialog is visible
         final Handler handler = new Handler(Looper.getMainLooper());
         final Runnable refresher = new Runnable() {
@@ -63,27 +53,6 @@ public final class RamInputDialog {
                 handler.postDelayed(this, FREE_RAM_REFRESH_MS);
             }
         };
-        dialog.setOnShowListener(d -> {
-            refresher.run();
-
-            View okButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            Runnable submit = () -> {
-                int value = parse(input.getText());
-                if (value < min || value > max) {
-                    inputLayout.setError(context.getString(R.string.mcl_memory_allocation_dialog_error, min, max));
-                    return;
-                }
-                listener.onRamSelected(value);
-                dialog.dismiss();
-            };
-            okButton.setOnClickListener(v -> submit.run());
-            input.setOnEditorActionListener((v, actionId, event) -> {
-                submit.run();
-                return true;
-            });
-        });
-        dialog.setOnDismissListener(d -> handler.removeCallbacks(refresher));
-
         input.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
@@ -92,7 +61,18 @@ public final class RamInputDialog {
             }
         });
 
-        dialog.show();
+        AlertDialog dialog = TypingDialog.show(context,
+                context.getString(R.string.mcl_memory_allocation), view, inputLayout, () -> {
+            int value = parse(input.getText());
+            if (value < min || value > max) {
+                inputLayout.setError(context.getString(R.string.mcl_memory_allocation_dialog_error, min, max));
+                return false;
+            }
+            listener.onRamSelected(value);
+            return true;
+        });
+        refresher.run();
+        dialog.setOnDismissListener(d -> handler.removeCallbacks(refresher));
     }
 
     /** @return the parsed value, or -1 if the text is empty or not a valid number */

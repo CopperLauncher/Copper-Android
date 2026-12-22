@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment;
 
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.Tools;
+import git.artdeell.mojo.authenticator.accounts.Accounts;
 import git.artdeell.mojo.extra.ExtraConstants;
 import git.artdeell.mojo.extra.ExtraCore;
 
@@ -40,6 +41,9 @@ public class LocalLoginFragment extends Fragment {
 
             // A double tap must not create the account twice
             v.setEnabled(false);
+            // Show license reminder for first-time local account users
+            if(Accounts.getCurrent() == null)
+                Tools.maybeShowLicenseNag(v.getContext());
             ExtraCore.setValue(ExtraConstants.MOJANG_LOGIN_TODO, new String[]{
                     mUsernameEditText.getText().toString(), "" });
 

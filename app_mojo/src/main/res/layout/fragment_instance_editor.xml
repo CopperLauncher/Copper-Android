@@ -277,6 +277,28 @@
                 app:layout_constraintEnd_toEndOf="@+id/vprof_editor_backend_spinner"
                 app:layout_constraintTop_toTopOf="@+id/vprof_editor_backend_spinner" />
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="vertical"
+                app:layout_constraintTop_toBottomOf="@+id/vprof_editor_backend_spinner">
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/vprof_editor_instance_angle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="@string/instance_use_angle" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/vprof_editor_instance_system_angle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="@string/instance_use_system_angle" />
+            </LinearLayout>
+
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>
     <LinearLayout

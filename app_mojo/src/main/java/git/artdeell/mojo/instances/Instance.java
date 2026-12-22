@@ -31,6 +31,9 @@ public class Instance extends DisplayInstance {
     public String selectedRuntime;
     public String controlLayout;
     public boolean sharedData;
+    /** Per-instance ANGLE switches, independent from the global ones. null means off, only one can be on */
+    public Boolean useAngle;
+    public Boolean useSystemAngle;
 
     protected Instance() {
     }
@@ -101,6 +104,14 @@ public class Instance extends DisplayInstance {
             throw new IOException("Failed to delete the custom icon " + customIcon);
         }
         icon = name;
+    }
+
+    public boolean shouldUseAngle() {
+        return useAngle != null && useAngle;
+    }
+
+    public boolean shouldUseSystemAngle() {
+        return useSystemAngle != null && useSystemAngle;
     }
 
     public String getLaunchRenderer() {

@@ -1192,4 +1192,12 @@ public final class Tools {
             list.clear();
         } catch (UnsupportedOperationException ignored) {}
     }
+
+    /** Reminds local account users, once per device, that Minecraft is a paid game */
+    public static void maybeShowLicenseNag(Context context){
+        if(!LauncherPreferences.DEFAULT_PREF.getBoolean("licenseNagged", false)){
+            Tools.dialog(context, context.getString(R.string.local_login_buy_game_title), context.getString(R.string.local_login_buy_game));
+            LauncherPreferences.DEFAULT_PREF.edit().putBoolean("licenseNagged", true).apply();
+        }
+    }
 }

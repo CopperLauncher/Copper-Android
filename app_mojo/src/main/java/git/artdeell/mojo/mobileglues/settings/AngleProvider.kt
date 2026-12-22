@@ -2,6 +2,7 @@ package git.artdeell.mojo.mobileglues.settings
 import git.artdeell.mojo.R
 
 import android.content.Context
+import git.artdeell.mojo.utils.plugins.LibraryPlugin
 import android.content.pm.PackageManager
 import java.io.File
 
@@ -57,21 +58,20 @@ object AngleProvider {
     )
 
     /**
-     * The ANGLE bundled with this app itself, null when this build doesn't ship it.
-     *
-     * Nothing has to be borrowed from another launcher then, and since the libraries are our own
-     * there is nothing to ask the user to trust either, so callers use it without a prompt.
+     * The ANGLE plugin app, null when it isn't installed. It is made for this launcher,
+     * so callers use it without asking the user to trust it.
      */
-    fun bundled(context: Context): AngleSource? {
-        val info = context.applicationInfo
-        val dir = info.nativeLibraryDir
-        if (!hasAngle(dir)) return null
+    fun plugin(context: Context): AngleSource? {
         val pm = context.packageManager
+        val id = LibraryPlugin.ID_ANGLE_PLUGIN
+        val info = runCatching { pm.getPackageInfo(id, 0) }.getOrNull() ?: return null
+        val app = info.applicationInfo ?: return null
+        if (!hasAngle(app.nativeLibraryDir)) return null
         return AngleSource(
-            packageName = context.packageName,
-            label = runCatching { pm.getApplicationLabel(info).toString() }.getOrNull() ?: context.packageName,
-            versionName = runCatching { pm.getPackageInfo(context.packageName, 0).versionName }.getOrNull(),
-            libraryDir = dir,
+            packageName = id,
+            label = runCatching { pm.getApplicationLabel(app).toString() }.getOrNull() ?: id,
+            versionName = info.versionName,
+            libraryDir = app.nativeLibraryDir,
         )
     }
 

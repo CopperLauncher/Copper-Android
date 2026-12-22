@@ -11,6 +11,7 @@ import android.content.Context;
 
 import git.artdeell.mojo.Architecture;
 import git.artdeell.mojo.game.renderer.impl.GLESRenderSpec;
+import git.artdeell.mojo.utils.plugins.LibraryPlugin;
 
 import java.io.File;
 import java.util.Map;
@@ -170,9 +171,9 @@ public interface GLESProvider {
         private final File egl;
         private final File gles;
         public ExternalAngleProvider(Context context) {
-            String nativeLibDir = context.getApplicationInfo().nativeLibraryDir;
-            this.egl = new File(nativeLibDir, ANGLE_EGL);
-            this.gles = new File(nativeLibDir, ANGLE_GLES);
+            LibraryPlugin plugin = LibraryPlugin.discoverPlugin(context, LibraryPlugin.ID_ANGLE_PLUGIN);
+            this.egl = plugin == null ? null : plugin.resolve(ANGLE_EGL);
+            this.gles = plugin == null ? null : plugin.resolve(ANGLE_GLES);
         }
         public String type() {
             return "External ANGLE";
@@ -190,7 +191,7 @@ public interface GLESProvider {
             return gles;
         }
         public boolean supported() {
-            return egl.exists() && gles.exists();
+            return egl != null && gles != null && egl.exists() && gles.exists();
         }
         public boolean requiresNamespace() {
             return false;

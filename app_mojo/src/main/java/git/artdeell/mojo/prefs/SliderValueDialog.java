@@ -3,16 +3,13 @@ package git.artdeell.mojo.prefs;
 import android.content.Context;
 import android.text.InputType;
 import android.view.View;
-import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.FrameLayout;
 import android.widget.SeekBar;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -49,37 +46,18 @@ public final class SliderValueDialog {
         frame.setPadding(side, Math.round(8 * density), side, 0);
         frame.addView(layout);
 
-        AlertDialog dialog = new MaterialAlertDialogBuilder(context)
-                .setTitle(title)
-                .setView(frame)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, null)
-                .create();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
-        }
-        // Set after showing, so that a value out of range doesn't close the dialog
-        dialog.setOnShowListener(d -> {
-            Runnable submit = () -> {
-                try {
-                    int value = Integer.parseInt(String.valueOf(input.getText()).trim());
-                    if (value >= min && value <= max) {
-                        listener.onValue(value);
-                        dialog.dismiss();
-                        return;
-                    }
-                } catch (NumberFormatException ignored) {}
-                layout.setError(context.getString(R.string.slider_value_range, min, max));
-            };
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> submit.run());
-            input.setOnEditorActionListener((v, actionId, event) -> {
-                submit.run();
-                return true;
-            });
-            input.selectAll();
-            input.requestFocus();
+        TypingDialog.show(context, title, frame, layout, () -> {
+            try {
+                int value = Integer.parseInt(String.valueOf(input.getText()).trim());
+                if (value >= min && value <= max) {
+                    listener.onValue(value);
+                    return true;
+                }
+            } catch (NumberFormatException ignored) {}
+            layout.setError(context.getString(R.string.slider_value_range, min, max));
+            return false;
         });
-        dialog.show();
+        input.selectAll();
     }
 
     /** Makes a text open the dialog, with the range given by the caller */
