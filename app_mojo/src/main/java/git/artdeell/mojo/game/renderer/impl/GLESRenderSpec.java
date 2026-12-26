@@ -4,18 +4,11 @@ import android.content.Context;
 import android.util.Log;
 
 import git.artdeell.mojo.Tools;
-import git.artdeell.mojo.extra.ExtraConstants;
-import git.artdeell.mojo.extra.ExtraCore;
-import git.artdeell.mojo.instances.Instance;
-import git.artdeell.mojo.instances.Instances;
-import git.artdeell.mojo.game.renderer.GameRenderer;
 import git.artdeell.mojo.game.renderer.RenderSpec;
 import git.artdeell.mojo.game.renderer.def.Renderers;
 import git.artdeell.mojo.game.renderer.extra.GLESProvider;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.utils.JREUtils;
-import git.artdeell.mojo.utils.jre.GameRunner;
-import git.artdeell.mojo.utils.plugins.LibraryPlugin;
 
 import java.io.File;
 import java.util.Map;
@@ -30,16 +23,8 @@ public abstract class GLESRenderSpec implements RenderSpec {
     private static final int NO_OVERRIDE = -1;
     private boolean nsBypass = false;
     protected abstract int glesVersion();
-
-    private static void putMgAngleDir(Context context, Map<String, String> envMap) {
-        LibraryPlugin angle = LibraryPlugin.discoverPlugin(context, LibraryPlugin.ID_ANGLE_PLUGIN);
-        if (angle != null) envMap.put("MG_ANGLE_DIR", angle.getLibraryPath());
-    }
     public void setupEnvironment(Context context, Map<String, String> envMap) {
-        Instance instance = Instances.loadSelectedInstance();
-        boolean angle = instance != null ? instance.shouldUseAngle() : LauncherPreferences.PREF_USE_ANGLE;
-        boolean systemAngle = instance != null ? instance.shouldUseSystemAngle() : LauncherPreferences.PREF_USE_SYSTEM_ANGLE;
-        GLESProvider provider = GLESProvider.getGlesProvider(context, angle, systemAngle);
+        GLESProvider provider = GLESProvider.getGlesProvider(context, LauncherPreferences.PREF_USE_ANGLE);
         Log.i("GLESRenderSpec", "Using GLESProvider: " + provider.type());
         provider.setEnvironment(envMap);
         this.nsBypass = provider.requiresNamespace();
@@ -100,76 +85,4 @@ public abstract class GLESRenderSpec implements RenderSpec {
             return 2;
         }
     }
-
-     public static class MgRenderSpec extends GLESRenderSpec {
-       public boolean compatibleDevice(Context context) {
-         return JREUtils.getDetectedVersion() >= 3 && new File(Tools.NATIVE_LIB_DIR, this.library()).exists(); 
-      }
-       public String name() {
-         return "MG-ES";
-       }
-
-       public int displayName() {
-         return R.string.mcl_setting_renderer_mobileglues;
-       }
-
-       public void setupEnvironment(Context context, Map<String, String> envMap) {
-          envMap.put("MG_DIR_PATH", Tools.DIR_DATA + "/MobileGlues");
-          putMgAngleDir(context, envMap);
-       }
-
-       public String tag() {
-         return Renderers.MOBILEGLUES_RENDERER;
-       }
-
-       public String library() {
-         return "libmobileglues.so";
-       }
-
-       protected int glesVersion() {
-        return 3;
-       }
-
-     }
-
-     public static class SFPEWRenderSpec extends GLESRenderSpec {
-       public boolean compatibleDevice(Context context) {
-         return new File(Tools.NATIVE_LIB_DIR, this.library()).exists();
-       }
-
-       public String name() {
-         return "SFPEW";
-       }
-
-       public int displayName() {
-         return R.string.mcl_setting_renderer_sfpew;
-       }
-
-       public void setupEnvironment(Context context, Map<String, String> envMap) {
-         // Check if Angelica mod is present
-         Instance instance = Instances.loadSelectedInstance();
-         File gamedir = instance.getGameDirectory();
-         boolean hasAngelica = GameRunner.hasAngelica(gamedir);
-
-         if (!hasAngelica) {
-           // SFPEW wraps MobileGlues for better stability but why not LTW? Idk
-           envMap.put("SFPEW_EGL", "libmobileglues.so");
-           envMap.put("MG_DIR_PATH", Tools.DIR_DATA + "/MobileGlues");
-           putMgAngleDir(context, envMap);
-         }
-         // If Angelica is present, don't set SFPEW_EGL (Angelica provides its own FPE)
-       }
-
-       public String tag() {
-         return Renderers.SFPEW_RENDERER;
-       }
-
-       public String library() {
-         return "libSimpleFPEWrapper.so";
-       }
-
-       protected int glesVersion() {
-         return 3;
-       }
-     }
 }

@@ -78,7 +78,7 @@ import git.artdeell.mojo.tasks.AsyncAssetManager;
 import git.artdeell.mojo.utils.JREUtils;
 import git.artdeell.mojo.utils.MCOptionUtils;
 import git.artdeell.mojo.authenticator.accounts.Account;
-import git.artdeell.mojo.game.renderer.impl.GLESRenderSpec;
+import git.artdeell.mojo.game.renderer.impl.SFPEWRenderSpec;
 import git.artdeell.mojo.utils.jre.GameRunner;
 
 import java.io.File;
@@ -457,7 +457,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         JREUtils.redirectAndPrintJRELog();
 
         // Show Angelica + SFPEW notice
-        if (mGameRenderer.getCurrentRenderer() instanceof GLESRenderSpec.SFPEWRenderSpec
+        if (mGameRenderer.getCurrentRenderer() instanceof SFPEWRenderSpec
                 && GameRunner.hasAngelica(instance.getGameDirectory())) {
             Tools.runOnUiThread(() -> Toast.makeText(this, R.string.angelica_found_sfpew_notice, Toast.LENGTH_LONG).show());
         }

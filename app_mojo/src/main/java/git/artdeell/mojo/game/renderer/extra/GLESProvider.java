@@ -11,6 +11,7 @@ import android.content.Context;
 
 import git.artdeell.mojo.Architecture;
 import git.artdeell.mojo.game.renderer.impl.GLESRenderSpec;
+import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.utils.plugins.LibraryPlugin;
 
 import java.io.File;
@@ -20,6 +21,11 @@ import java.util.Map;
  * OpenGL ES driver provider for {@link GLESRenderSpec} based renderers (a.k.a. wrappers on-top of OpenGL ES)
  */
 public interface GLESProvider {
+    /** Same as the three argument variant, with the system ANGLE switch taken from the preferences */
+    static GLESProvider getGlesProvider(Context context, boolean preferAngle) {
+        return getGlesProvider(context, preferAngle, LauncherPreferences.PREF_USE_SYSTEM_ANGLE);
+    }
+
     /**
      * Get fitting OpenGL ES provider for the current device
      *
