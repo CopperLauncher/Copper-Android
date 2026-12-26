@@ -55,7 +55,7 @@ public class V2PluginConfigDialog {
      * @param plugin  the V2 plugin to configure
      */
     public static void show(@NonNull Context context, @NonNull RendererV2Plugin plugin) {
-        show(context, plugin, V2PluginEnvStore.load(plugin.packageName));
+        show(context, plugin, V2PluginEnvStore.load(plugin.key));
     }
 
     private static void show(@NonNull Context context, @NonNull RendererV2Plugin plugin,
@@ -86,7 +86,7 @@ public class V2PluginConfigDialog {
                         (dialog, which) -> dialog.dismiss())
                 .setNegativeButton(R.string.mcl_setting_renderer_plugin_reset,
                         (dialog, which) -> {
-                            V2PluginEnvStore.save(plugin.packageName, new HashMap<>());
+                            V2PluginEnvStore.save(plugin.key, new HashMap<>());
                             dialog.dismiss();
                             show(context, plugin);
                         })
@@ -137,7 +137,7 @@ public class V2PluginConfigDialog {
         stateSwitch.setOnCheckedChangeListener((button, checked) -> {
             V2PluginEnvStore.Entry entry = configEntry(config, env.getKey());
             entry.enabled = checked;
-            V2PluginEnvStore.save(plugin.packageName, config);
+            V2PluginEnvStore.save(plugin.key, config);
         });
         row.addView(stateSwitch);
 
@@ -208,7 +208,7 @@ public class V2PluginConfigDialog {
             optionRow.setOnClickListener(v -> {
                 V2PluginEnvStore.Entry entry = configEntry(config, env.getKey());
                 entry.value = option;
-                V2PluginEnvStore.save(plugin.packageName, config);
+                V2PluginEnvStore.save(plugin.key, config);
                 refreshSelection(selectedView, radioButtons, options, option);
                 updateExpansion(optionsColumn, arrow, false);
             });
@@ -235,7 +235,7 @@ public class V2PluginConfigDialog {
                 V2PluginEnvStore.Entry entry = configEntry(config, env.getKey());
                 entry.enabled = checked;
                 headerEnabled[0] = checked;
-                V2PluginEnvStore.save(plugin.packageName, config);
+                V2PluginEnvStore.save(plugin.key, config);
                 if (!checked) updateExpansion(optionsColumn, arrow, false);
             });
             header.addView(stateBox, 0);
@@ -277,7 +277,7 @@ public class V2PluginConfigDialog {
             public void afterTextChanged(Editable s) {
                 V2PluginEnvStore.Entry entry = configEntry(config, env.getKey());
                 entry.value = s.toString();
-                V2PluginEnvStore.save(plugin.packageName, config);
+                V2PluginEnvStore.save(plugin.key, config);
             }
         });
         column.addView(textInput);

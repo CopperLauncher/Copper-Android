@@ -74,7 +74,7 @@ public class RendererCache {
             }
         }
         for (RendererV2Plugin plugin : PluginManager.getRendererV2Plugins(context)) {
-            RenderSpec r = new PluginV2RenderSpec(plugin.packageName);
+            RenderSpec r = new PluginV2RenderSpec(plugin.key);
             if (!r.compatibleDevice(context)) continue;
             String tag = r.tag();
             String name = r.getDisplayName(context);

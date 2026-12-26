@@ -91,7 +91,7 @@ public class GameRenderer {
                     String pkg = renderer.substring(PluginManager.RENDERER_TAG_PREFIX.length());
                     // Check V2 plugins first
                     for (RendererV2Plugin p : PluginManager.getRendererV2Plugins(context)) {
-                        if (p.packageName.equals(pkg)) return new PluginV2RenderSpec(pkg);
+                        if (p.key.equals(pkg)) return new PluginV2RenderSpec(pkg);
                     }
                     // Then V1 plugins
                     for (RendererPlugin p : PluginManager.getRendererPlugins(context)) {

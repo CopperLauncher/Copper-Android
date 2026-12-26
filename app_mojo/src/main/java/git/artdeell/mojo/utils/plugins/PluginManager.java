@@ -14,7 +14,7 @@ import java.util.Set;
 
 /**
  * Discovers renderer plugins installed as separate APKs.
- * Compatible with the ZalithLauncher/FCL V1 and ZalithLauncher2 V2 plugin formats.
+ * Compatible with the ZalithLauncher/FCL V1, ZalithLauncher2 V2 and multi renderer V3 formats.
  */
 public final class PluginManager {
     public static final String RENDERER_TAG_PREFIX = "plugin_";
@@ -77,6 +77,13 @@ public final class PluginManager {
         }
         if (metaData == null) return;
 
+        // A V3 pack also carries V1/V2 entries for its default renderer, which must not be listed twice
+        List<RendererV2Plugin> pack = RendererV2Plugin.parsePack(context, info, metaData);
+        if (!pack.isEmpty()) {
+            rendererV2Plugins.addAll(pack);
+            return;
+        }
+
         if (metaData.getBoolean("fclPlugin") || metaData.getBoolean("zalithRendererPlugin")) {
             RendererPlugin plugin = RendererPlugin.parse(context, info, metaData);
             if (plugin != null) rendererPlugins.add(plugin);
@@ -113,9 +120,9 @@ public final class PluginManager {
         return sRendererV2Plugins;
     }
 
-    public static RendererV2Plugin findRendererV2Plugin(Context context, String packageName) {
+    public static RendererV2Plugin findRendererV2Plugin(Context context, String key) {
         for (RendererV2Plugin plugin : getRendererV2Plugins(context)) {
-            if (plugin.packageName.equals(packageName)) return plugin;
+            if (plugin.key.equals(key)) return plugin;
         }
         return null;
     }

@@ -13,6 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import git.artdeell.mojo.R;
+
 /**
  * Renderer plugin provided by an installed ZalithLauncher2 renderer plugin APK (V2 format).
  * The metadata follows the {@code fclPlugin_V2} format: an integer resource ID whose value
@@ -25,9 +27,14 @@ import java.util.Locale;
  * CustomizableEnv (free-form text), ToggleableEnv (on/off). The rendererId is
  * not exported to the game: Sodium treats {@code POJAV_RENDERER} as a sign of
  * PojavLauncher and refuses to start.
+ *
+ * <p>The {@code fclPlugin_V3} format is a JSON array of the same objects, each with an extra
+ * {@code id}, so that one APK can provide several renderers.
  */
 public class RendererV2Plugin {
     public final String packageName;
+    /** Identifies one renderer: the package name, followed by {@code #id} for V3 packs */
+    public final String key;
     public final String nativeLibraryDir;
     public final String displayName;
     public final String rendererId;
@@ -40,12 +47,13 @@ public class RendererV2Plugin {
     public final String minMCVer;
     public final String maxMCVer;
 
-    private RendererV2Plugin(String packageName, String nativeLibraryDir, String displayName,
+    private RendererV2Plugin(String packageName, String key, String nativeLibraryDir, String displayName,
                              String rendererId, String glPath, String eglPath,
                              boolean useGles,
                              List<String> dlopenLibPaths, List<Env> env,
                              String minMCVer, String maxMCVer) {
         this.packageName = packageName;
+        this.key = key;
         this.nativeLibraryDir = nativeLibraryDir;
         this.displayName = displayName;
         this.rendererId = rendererId;
@@ -85,6 +93,48 @@ public class RendererV2Plugin {
         }
 
         String displayName = config.optString("displayName", info.packageName);
+        return fromConfig(info, pluginContext, config, info.packageName, displayName);
+    }
+
+    /**
+     * Parse a V3 renderer pack. The {@code fclPlugin_V3} metadata entry must be an integer
+     * resource ID whose string value is a JSON array of RendererConfig objects with an {@code id}.
+     *
+     * @return the renderers of the pack, empty if this is not a valid pack
+     */
+    static List<RendererV2Plugin> parsePack(Context context, ApplicationInfo info, Bundle metaData) {
+        List<RendererV2Plugin> renderers = new ArrayList<>();
+        if (info.nativeLibraryDir == null) return renderers;
+
+        int resId = metaData.getInt("fclPlugin_V3", 0);
+        if (resId == 0) return renderers;
+
+        Context pluginContext;
+        JSONArray pack;
+        try {
+            pluginContext = context.createPackageContext(info.packageName, Context.CONTEXT_IGNORE_SECURITY);
+            pack = new JSONArray(pluginContext.getResources().getString(resId));
+        } catch (Throwable t) {
+            return renderers;
+        }
+
+        String appLabel = String.valueOf(context.getPackageManager().getApplicationLabel(info));
+        for (int i = 0; i < pack.length(); i++) {
+            JSONObject config = pack.optJSONObject(i);
+            if (config == null) continue;
+            String id = config.optString("id", "");
+            if (id.isEmpty()) continue;
+            // The pack name keeps these apart from built in renderers of the same name
+            String displayName = config.optString("displayName", id) + " ("
+                    + context.getString(R.string.mcl_setting_renderer_from_plugins, appLabel) + ")";
+            renderers.add(fromConfig(info, pluginContext, config,
+                    info.packageName + "#" + id, displayName));
+        }
+        return renderers;
+    }
+
+    private static RendererV2Plugin fromConfig(ApplicationInfo info, Context pluginContext,
+                                               JSONObject config, String key, String displayName) {
         String rendererId = config.optString("rendererId", info.packageName);
         String glPath = config.optString("rendererGLPath", null);
         String eglPath = config.optString("rendererEGLPath", null);
@@ -111,7 +161,7 @@ public class RendererV2Plugin {
             }
         }
 
-        return new RendererV2Plugin(info.packageName, info.nativeLibraryDir, displayName,
+        return new RendererV2Plugin(info.packageName, key, info.nativeLibraryDir, displayName,
                 rendererId, glPath, eglPath, useGles, dlopenLibPaths, env, minMCVer, maxMCVer);
     }
 
@@ -210,8 +260,14 @@ public class RendererV2Plugin {
         return resolvePath(eglPath);
     }
 
+    /** @return whether the EGL library is the one of the system, like a plain libEGL.so */
+    public boolean usesSystemEgl() {
+        String path = resolveEglPath();
+        return path != null && !path.startsWith("/");
+    }
+
     public String tag() {
-        return PluginManager.RENDERER_TAG_PREFIX + packageName;
+        return PluginManager.RENDERER_TAG_PREFIX + key;
     }
 
     /**
