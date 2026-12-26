@@ -475,12 +475,12 @@ public class SkinEditorFragment extends Fragment {
     }
 
     private void confirmDelete(@NonNull SkinLibrary.Entry entry) {
-        new MaterialAlertDialogBuilder(requireContext())
+        git.artdeell.mojo.utils.MicroAnimations.holdToDelete(new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.skin_editor_delete_title)
                 .setMessage(R.string.skin_editor_delete_message)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.global_delete, (dialog, which) -> deleteSkin(entry))
-                .show();
+                .show());
     }
 
     private void deleteSkin(@NonNull SkinLibrary.Entry entry) {
@@ -667,12 +667,12 @@ public class SkinEditorFragment extends Fragment {
     }
 
     private void confirmDeleteCape(@NonNull MinecraftSkinApi.Cape cape) {
-        new MaterialAlertDialogBuilder(requireContext())
+        git.artdeell.mojo.utils.MicroAnimations.holdToDelete(new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.skin_editor_delete_cape_title)
                 .setMessage(R.string.skin_editor_delete_cape_message)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.global_delete, (dialog, which) -> deleteCape(cape))
-                .show();
+                .show());
     }
 
     private void deleteCape(@NonNull MinecraftSkinApi.Cape cape) {

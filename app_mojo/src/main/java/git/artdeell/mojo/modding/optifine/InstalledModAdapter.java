@@ -941,7 +941,7 @@ public class InstalledModAdapter extends RecyclerView.Adapter<InstalledModAdapte
 
             delete.setOnClickListener(v -> {
                 Context ctx = v.getContext();
-                new MaterialAlertDialogBuilder(ctx)
+                git.artdeell.mojo.utils.MicroAnimations.holdToDelete(new MaterialAlertDialogBuilder(ctx)
                         .setTitle(ctx.getString(R.string.manage_mods_delete_confirm, entry.displayName()))
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(android.R.string.ok, (d, i) -> {
@@ -953,7 +953,7 @@ public class InstalledModAdapter extends RecyclerView.Adapter<InstalledModAdapte
                                 notifyEmptyState();
                             }
                         })
-                        .show();
+                        .show());
             });
         }
     }

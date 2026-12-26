@@ -194,9 +194,14 @@ public class mcVersionSpinner extends ExtendedTextView {
 
         // Custom animation, nice slide in
         if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && AnimationManager.isEnabled(getContext(), AnimationManager.TYPE_DIALOGS)){
-            mPopupAnimation = new Slide(Gravity.BOTTOM);
-            mPopupWindow.setEnterTransition((Transition) mPopupAnimation);
-            mPopupWindow.setExitTransition((Transition) mPopupAnimation);
+            // Menu from the button: the default style grows the list out of the spinner
+            if (AnimationManager.STYLE_DEFAULT.equals(AnimationManager.getStyle(getContext()))) {
+                mPopupWindow.setAnimationStyle(git.artdeell.mojo.R.style.Animation_Copper_MenuFromButton);
+            } else {
+                mPopupAnimation = new Slide(Gravity.BOTTOM);
+                mPopupWindow.setEnterTransition((Transition) mPopupAnimation);
+                mPopupWindow.setExitTransition((Transition) mPopupAnimation);
+            }
         }
     }
 

@@ -94,6 +94,16 @@
         app:layout_goneMarginBottom="0dp"
         />
 
+    <git.artdeell.mojo.utils.SkeletonView
+        android:id="@+id/search_mod_skeleton"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/search_mod_list"
+        app:layout_constraintEnd_toEndOf="@+id/search_mod_list"
+        app:layout_constraintStart_toStartOf="@+id/search_mod_list"
+        app:layout_constraintTop_toTopOf="@+id/search_mod_list" />
+
     <TextView
         android:id="@+id/search_mod_status_text"
         android:layout_width="wrap_content"

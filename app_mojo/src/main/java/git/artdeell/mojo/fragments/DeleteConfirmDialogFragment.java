@@ -24,7 +24,7 @@ public class DeleteConfirmDialogFragment extends DialogFragment {
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         if (mInstance == null) dismiss();
-        return new MaterialAlertDialogBuilder(requireContext())
+        AlertDialog confirmDialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.instance_delete)
                 .setMessage(R.string.instance_delete_confirmation)
                 .setPositiveButton(R.string.global_delete, (dialog, which) -> {
@@ -39,6 +39,8 @@ public class DeleteConfirmDialogFragment extends DialogFragment {
                 })
                 .setNegativeButton(R.string.global_no, null)
                 .create();
+        confirmDialog.setOnShowListener(d -> git.artdeell.mojo.utils.MicroAnimations.holdToDelete(confirmDialog));
+        return confirmDialog;
     }
     public static String TAG = "delete_dialog_confirm";
 }

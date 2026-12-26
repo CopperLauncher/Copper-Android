@@ -1011,6 +1011,9 @@ public class HomeTileBoard extends ViewGroup implements HomeTileView.Callbacks {
 
     // ─── The picture that follows the finger ─────────────────────────────────
 
+    /** Drag tilt: how far the picture of the dragged tile leans, in degrees */
+    private float mTilt, mTiltLastX;
+
     private void startProxy(HomeTileView view) {
         clearProxy();
         int w = view.getWidth(), h = view.getHeight();
@@ -1018,7 +1021,17 @@ public class HomeTileBoard extends ViewGroup implements HomeTileView.Callbacks {
         if (w <= 0 || h <= 0 || !(root instanceof ViewGroup)) return;
         Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         view.draw(new Canvas(bitmap));
-        mProxy = new BitmapDrawable(getResources(), bitmap);
+        mTilt = 0f;
+        mTiltLastX = Float.NaN;
+        mProxy = new BitmapDrawable(getResources(), bitmap) {
+            @Override
+            public void draw(@androidx.annotation.NonNull Canvas canvas) {
+                canvas.save();
+                canvas.rotate(mTilt, getBounds().exactCenterX(), getBounds().exactCenterY());
+                super.draw(canvas);
+                canvas.restore();
+            }
+        };
         mProxy.setAlpha(235);
         mProxyW = w;
         mProxyH = h;
@@ -1031,6 +1044,12 @@ public class HomeTileBoard extends ViewGroup implements HomeTileView.Callbacks {
         getRootView().getLocationOnScreen(mLocation);
         int left = Math.round(screenLeft - mLocation[0]);
         int top = Math.round(screenTop - mLocation[1]);
+        if (git.artdeell.mojo.utils.AnimationManager.isEnabled(getContext(),
+                git.artdeell.mojo.utils.AnimationManager.TYPE_BUTTONS)) {
+            float push = Float.isNaN(mTiltLastX) ? 0f : Math.max(-9f, Math.min(9f, (screenLeft - mTiltLastX) * 0.6f));
+            mTilt = mTilt * 0.75f + push * 0.25f;
+            mTiltLastX = screenLeft;
+        }
         mProxy.setBounds(left, top, left + mProxyW, top + mProxyH);
     }
 
@@ -1051,6 +1070,7 @@ public class HomeTileBoard extends ViewGroup implements HomeTileView.Callbacks {
             return;
         }
         getRootView().getLocationOnScreen(mLocation);
+        mTilt = 0f;
         final Rect from = new Rect(proxy.getBounds());
         final int toLeft = Math.round(toScreenLeft - mLocation[0]);
         final int toTop = Math.round(toScreenTop - mLocation[1]);

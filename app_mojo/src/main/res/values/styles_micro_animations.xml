@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Animation.Copper.MenuFromButton" parent="">
+        <item name="android:windowEnterAnimation">@anim/copper_menu_enter</item>
+        <item name="android:windowExitAnimation">@anim/copper_menu_exit</item>
+    </style>
+</resources>

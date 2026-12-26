@@ -1086,4 +1086,5 @@
     <string name="vk_mod_title">Vulkan Mod Detected</string>
     <string name="vk_mod_message">It appears you are using VulkanMod. This is unsupported and may lead to crashes, as most devices have poor Vulkan drivers. You will be on your own. We will not provide any help if you encounter any crashes. Please do not report any bugs to the mod\'s community.</string>
     <string name="continue_button">Continue</string>
+    <string name="global_hold_to_delete">Hold to delete</string>
 </resources>

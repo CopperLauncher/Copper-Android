@@ -159,12 +159,14 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     @Override
     public void onSearchFinished() {
         mSearchProgressBar.setVisibility(View.GONE);
+        setSkeleton(false);
         mStatusTextView.setVisibility(View.GONE);
     }
 
     @Override
     public void onSearchError(int error) {
         mSearchProgressBar.setVisibility(View.GONE);
+        setSkeleton(false);
         mStatusTextView.setVisibility(View.VISIBLE);
         switch (error) {
             case ERROR_INTERNAL:
@@ -180,6 +182,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
     private void searchMods(String name) {
         mSearchProgressBar.setVisibility(View.VISIBLE);
+        setSkeleton(mModItemAdapter.getItemCount() == 0);
         mSearchFilters.name = name == null ? "" : name;
         mModItemAdapter.performSearchQuery(mSearchFilters);
     }
@@ -236,5 +239,12 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
             }
             return super.getModDetails(item);
         }
+    }
+
+    private void setSkeleton(boolean loading) {
+        View root = getView();
+        if (root == null) return;
+        git.artdeell.mojo.utils.SkeletonView skeleton = root.findViewById(R.id.search_mod_skeleton);
+        if (skeleton != null) skeleton.setLoading(loading);
     }
 }
