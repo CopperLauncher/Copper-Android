@@ -170,7 +170,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <SeekBar
+            <com.kdt.ExpressiveSeekBar
                 android:id="@+id/seek_cursor_size"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -324,7 +324,7 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <SeekBar
+                <com.kdt.ExpressiveSeekBar
                     android:id="@+id/seek_brush_or_threshold"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

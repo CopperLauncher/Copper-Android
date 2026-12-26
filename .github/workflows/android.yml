@@ -89,13 +89,16 @@ jobs:
           gradle :app_mojo:bundleFullGplay
           mv app_mojo/build/outputs/bundle/fullGplay/app_mojo-full-gplay.aab out/app-gplay.aab
 
+      # The main repo only ships release builds, forks and other repos still get the debug ones
       - name: Build Debug .apk
+        if: github.repository != 'CopperLauncher/Copper-Android'
         run: |
           # Build the launcher
           gradle :app_mojo:assembleFullDebug
           mv app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk out/app-debug-full.apk
 
       - name: Build Debug .apk (No runtime)
+        if: github.repository != 'CopperLauncher/Copper-Android'
         run: |
           gradle :app_mojo:assembleNoruntimeDebug
           mv app_mojo/build/outputs/apk/noruntime/debug/app_mojo-noruntime-debug.apk out/app-debug-noruntime.apk
@@ -105,17 +108,20 @@ jobs:
           gradle :app_mojo:assembleFullPubRelease
           mv app_mojo/build/outputs/apk/full/pubRelease/app_mojo-full-pubRelease.apk out/Copper-release.apk
       - name: Gen md5sums
+        if: github.repository != 'CopperLauncher/Copper-Android'
         run: |
           md5sum out/app-debug-full.apk > out/app-debug-full.md5
           md5sum out/app-debug-noruntime.apk > out/app-debug-noruntime.md5
 
       - name: Upload Debug APK
+        if: github.repository != 'CopperLauncher/Copper-Android'
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: out/app-debug-full.apk
 
       - name: Upload Debug APK (No runtime)
+        if: github.repository != 'CopperLauncher/Copper-Android'
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-noruntime

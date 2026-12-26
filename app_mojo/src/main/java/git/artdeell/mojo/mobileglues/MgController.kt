@@ -10,7 +10,6 @@ import git.artdeell.mojo.mobileglues.settings.AngleSource
 import git.artdeell.mojo.mobileglues.settings.ConfigLoadResult
 import git.artdeell.mojo.mobileglues.settings.ConfigStoreEvent
 import git.artdeell.mojo.mobileglues.settings.DirectMgStorage
-import git.artdeell.mojo.mobileglues.settings.GlslCacheScale
 import git.artdeell.mojo.mobileglues.settings.GlslCacheSize
 import git.artdeell.mojo.mobileglues.settings.MGCacheExporter
 import git.artdeell.mojo.mobileglues.settings.MGConfig
@@ -156,10 +155,6 @@ class MgController private constructor(context: Context) {
     // ---- settings ----
 
     fun update(transform: (MGConfig) -> MGConfig) = configStore.update(transform)
-
-    fun setGlslCacheSliderPosition(position: Int, ceiling: Int) {
-        update { it.copy(glslCache = GlslCacheSize.ofMebibytes(GlslCacheScale.mebibytesAt(position, ceiling))) }
-    }
 
     fun setGlslCacheMebibytes(mebibytes: Int) {
         update { it.copy(glslCache = GlslCacheSize.ofMebibytes(mebibytes)) }

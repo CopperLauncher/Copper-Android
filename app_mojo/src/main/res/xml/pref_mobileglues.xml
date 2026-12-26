@@ -35,11 +35,13 @@
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/settings_group_cache">
-        <Preference
+        <git.artdeell.mojo.prefs.CustomSeekBarPreference
             android:key="mg_glsl_cache"
             android:title="@string/option_glsl_cache"
             android:icon="@drawable/ic_px_mg_cache"
-            android:persistent="false" />
+            android:persistent="false"
+            app:seekBarIncrement="1"
+            app:showSeekBarValue="true" />
 
         <Preference
             android:key="mg_glsl_cache_delete"

@@ -61,7 +61,7 @@
                     android:layout_weight="1" />
             </LinearLayout>
 
-            <SeekBar
+            <com.kdt.ExpressiveSeekBar
                 android:id="@+id/theme_color_hue"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -83,7 +83,7 @@
                 android:text="@string/preference_theme_color_lightness"
                 android:textColor="?attr/colorOnSurface" />
 
-            <SeekBar
+            <com.kdt.ExpressiveSeekBar
                 android:id="@+id/theme_color_lightness"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -97,7 +97,7 @@
                 android:text="@string/preference_theme_color_darkness"
                 android:textColor="?attr/colorOnSurface" />
 
-            <SeekBar
+            <com.kdt.ExpressiveSeekBar
                 android:id="@+id/theme_color_darkness"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

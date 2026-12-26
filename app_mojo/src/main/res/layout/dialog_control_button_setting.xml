@@ -405,7 +405,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/editSlider_hint" />
 
-    <SeekBar
+    <com.kdt.ExpressiveSeekBar
         android:id="@+id/editStrokeWidth_seekbar"
         android:layout_width="0dp"
         android:layout_height="@dimen/_36sdp"
@@ -457,7 +457,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/editStrokeWidth_seekbar" />
 
-    <SeekBar
+    <com.kdt.ExpressiveSeekBar
         android:id="@+id/editCornerRadius_seekbar"
         android:layout_width="0dp"
         android:layout_height="@dimen/_36sdp"
@@ -491,7 +491,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/editCornerRadius_seekbar" />
 
-    <SeekBar
+    <com.kdt.ExpressiveSeekBar
         android:id="@+id/editButtonOpacity_seekbar"
         android:layout_width="0dp"
         android:layout_height="@dimen/_36sdp"

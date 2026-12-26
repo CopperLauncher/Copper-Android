@@ -2,8 +2,6 @@ package git.artdeell.mojo.prefs.screens
 
 import android.os.Bundle
 import android.view.View
-import android.widget.SeekBar
-import android.widget.TextView
 import android.widget.Toast
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -28,6 +26,7 @@ import git.artdeell.mojo.mobileglues.settings.MGConfig
 import git.artdeell.mojo.mobileglues.settings.MultidrawSettings
 import git.artdeell.mojo.mobileglues.settings.NoErrorConfig
 import git.artdeell.mojo.mobileglues.settings.SpinnerOption
+import git.artdeell.mojo.prefs.CustomSeekBarPreference
 import git.artdeell.mojo.prefs.SliderValueDialog
 import kotlinx.coroutines.launch
 
@@ -70,8 +69,9 @@ class MobileGluesFragment : LauncherPreferenceFragment() {
             false
         }
 
-        requirePreference("mg_glsl_cache").setOnPreferenceClickListener {
-            showCacheDialog()
+        cacheSlider().setOnRowClickListener { typeCacheSize() }
+        cacheSlider().setOnPreferenceChangeListener { _, value ->
+            controller.setGlslCacheMebibytes(value as Int)
             true
         }
         requirePreference("mg_glsl_cache_delete").setOnPreferenceClickListener {
@@ -96,6 +96,7 @@ class MobileGluesFragment : LauncherPreferenceFragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { controller.config.collect { bindConfig(it) } }
                 launch { controller.glslCacheBytes.collect { bindCacheDelete(it) } }
+                launch { controller.deviceInfo.collect { bindCacheSlider() } }
                 launch { controller.corrupt.collect { showCorrupt(it) } }
                 launch {
                     controller.messages.collect { Toast.makeText(requireContext(), it, Toast.LENGTH_LONG).show() }
@@ -146,8 +147,7 @@ class MobileGluesFragment : LauncherPreferenceFragment() {
         requirePreference("mg_ext_timer_query", SwitchPreferenceCompat::class.java).isChecked = !config.extTimerQuery
         requirePreference("mg_ext_dsa", SwitchPreferenceCompat::class.java).isChecked = config.extDirectStateAccess
 
-        val mebibytes = config.glslCache.mebibytesOrZero
-        requirePreference("mg_glsl_cache").summary = cacheLabel(mebibytes)
+        bindCacheSlider()
         requirePreference("mg_multidraw").summary = MgSummaries.multidraw(requireContext(), config.multidraw)
     }
 
@@ -278,44 +278,29 @@ class MobileGluesFragment : LauncherPreferenceFragment() {
 
     // ---- shader cache size ----
 
-    private fun showCacheDialog() {
-        val current = controller.config.value?.glslCache?.mebibytesOrZero ?: return
-        val content = layoutInflater.inflate(R.layout.dialog_mg_glsl_cache, null)
-        val valueView = content.findViewById<TextView>(R.id.mg_glsl_value)
-        val seek = content.findViewById<SeekBar>(R.id.mg_glsl_seek)
+    private fun cacheSlider() = requirePreference("mg_glsl_cache", CustomSeekBarPreference::class.java)
 
+    private fun cacheCeiling(): Int {
+        val current = controller.config.value?.glslCache?.mebibytesOrZero ?: 0
         val ramBytes = controller.deviceInfo.value?.totalRamBytes
         val base = ramBytes?.let { GlslCacheScale.baseCeiling(it) } ?: GlslCacheScale.MIN_UPPER_BOUND_MIB.toInt()
-        val ceiling = maxOf(base, current)
+        return maxOf(base, current)
+    }
 
-        seek.max = GlslCacheScale.steps(ceiling)
-        seek.progress = GlslCacheScale.positionFor(current, ceiling)
-        valueView.text = cacheLabel(current)
-        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-                valueView.text = cacheLabel(GlslCacheScale.mebibytesAt(progress, ceiling))
-                if (fromUser) controller.setGlslCacheSliderPosition(progress, ceiling)
-            }
-
-            override fun onStartTrackingTouch(bar: SeekBar) = Unit
-
-            override fun onStopTrackingTouch(bar: SeekBar) = Unit
-        })
-
-        valueView.setOnClickListener {
-            val shown = controller.config.value?.glslCache?.mebibytesOrZero ?: return@setOnClickListener
-            SliderValueDialog.show(requireContext(), getString(R.string.option_glsl_cache), shown, 0, ceiling) { value ->
-                controller.setGlslCacheMebibytes(value)
-                seek.progress = GlslCacheScale.positionFor(value, ceiling)
-                valueView.text = cacheLabel(value)
-            }
+    private fun bindCacheSlider() {
+        val current = controller.config.value?.glslCache?.mebibytesOrZero ?: return
+        cacheSlider().apply {
+            setValueFormatter { cacheLabel(it) }
+            setRange(0, cacheCeiling())
+            value = current
         }
+    }
 
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.option_glsl_cache)
-            .setView(content)
-            .setPositiveButton(R.string.ok, null)
-            .show()
+    private fun typeCacheSize() {
+        val current = controller.config.value?.glslCache?.mebibytesOrZero ?: return
+        SliderValueDialog.show(
+            requireContext(), getString(R.string.option_glsl_cache), current, 0, cacheCeiling(),
+        ) { controller.setGlslCacheMebibytes(it) }
     }
 
     private companion object {

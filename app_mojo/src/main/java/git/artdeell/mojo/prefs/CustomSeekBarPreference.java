@@ -30,6 +30,13 @@ public class CustomSeekBarPreference extends SeekBarPreference {
     /** Called when the preference row (not the slider itself) is tapped */
     private OnRowClickListener mRowClickListener;
 
+    /** Turns the slider value into the shown text, replaces the suffix */
+    public interface ValueFormatter {
+        String format(int value);
+    }
+
+    private ValueFormatter mFormatter;
+
     /** Lets the owner react to a tap on the row, e.g. to open a dialog for typing the value */
     public interface OnRowClickListener {
         void onRowClick(CustomSeekBarPreference preference);
@@ -44,6 +51,7 @@ public class CustomSeekBarPreference extends SeekBarPreference {
             mMin = a.getInt(R.styleable.SeekBarPreference_min, 0);
             mIncrement = a.getInt(R.styleable.SeekBarPreference_seekBarIncrement, 0);
         }
+        setLayoutResource(R.layout.preference_slider);
     }
 
     public CustomSeekBarPreference(Context context, AttributeSet attrs, int defStyleAttr) {
@@ -103,8 +111,7 @@ public class CustomSeekBarPreference extends SeekBarPreference {
                 progress = progress * getSeekBarIncrement();
                 progress -= mMin;
 
-                mTextView.setText(String.valueOf(progress + mMin));
-                updateTextViewWithSuffix();
+                showValue(progress + mMin);
             }
 
             @Override
@@ -118,12 +125,26 @@ public class CustomSeekBarPreference extends SeekBarPreference {
                 progress *= getSeekBarIncrement();
                 progress -= mMin;
 
-                setValue(progress + mMin);
-                updateTextViewWithSuffix();
+                if (callChangeListener(progress + mMin)) setValue(progress + mMin);
+                showValue(getValue());
             }
         });
 
-        updateTextViewWithSuffix();
+        showValue(getValue());
+    }
+
+    private void showValue(int value) {
+        if (mFormatter != null) {
+            mTextView.setText(mFormatter.format(value));
+        } else {
+            mTextView.setText(String.valueOf(value));
+            updateTextViewWithSuffix();
+        }
+    }
+
+    public void setValueFormatter(ValueFormatter formatter) {
+        mFormatter = formatter;
+        notifyChanged();
     }
 
     /** Sets the listener notified when the preference row is tapped, or null to disable it */

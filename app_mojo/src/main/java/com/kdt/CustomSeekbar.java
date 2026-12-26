@@ -15,7 +15,7 @@ import git.artdeell.mojo.R;
  * Seekbar with ability to handle ranges and increments
  */
 @SuppressLint("AppCompatCustomView")
-public class CustomSeekbar extends SeekBar {
+public class CustomSeekbar extends ExpressiveSeekBar {
     private int mMin = 0;
     private int mIncrement = 1;
     private SeekBar.OnSeekBarChangeListener mListener;

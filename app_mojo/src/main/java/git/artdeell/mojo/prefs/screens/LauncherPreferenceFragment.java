@@ -18,10 +18,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
+import androidx.recyclerview.widget.RecyclerView;
 
 import git.artdeell.mojo.LauncherActivity;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.prefs.LauncherPreferences;
+import git.artdeell.mojo.prefs.PreferenceCardDecoration;
 import git.artdeell.mojo.utils.ThemeManager;
 
 /**
@@ -38,6 +40,29 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
         if(!isSettingsListPane()) view.setBackgroundColor(ThemeColors.surface(view.getContext()));
         super.onViewCreated(view, savedInstanceState);
         AnimationManager.applyListAnimation(getListView());
+        applyCardLook();
+    }
+
+    private void applyCardLook() {
+        setDivider(null);
+        setDividerHeight(0);
+        RecyclerView list = getListView();
+        list.addItemDecoration(new PreferenceCardDecoration(list));
+        // Showing or hiding a row changes which of its neighbours end a card
+        list.post(() -> {
+            if(list.getAdapter() == null) return;
+            list.getAdapter().registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
+                @Override
+                public void onItemRangeInserted(int start, int count) {
+                    list.post(list::invalidateItemDecorations);
+                }
+
+                @Override
+                public void onItemRangeRemoved(int start, int count) {
+                    list.post(list::invalidateItemDecorations);
+                }
+            });
+        });
     }
 
     @Override

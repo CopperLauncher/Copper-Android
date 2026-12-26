@@ -290,7 +290,7 @@ public final class BuiltinFileDialog {
             label.setTextColor(MaterialColors.getColor(label, R.attr.colorOnSurfaceVariant));
             row.addView(label, new LinearLayout.LayoutParams(dp(host, 20),
                     ViewGroup.LayoutParams.WRAP_CONTENT));
-            SeekBar bar = new SeekBar(host);
+            SeekBar bar = new com.kdt.ExpressiveSeekBar(host);
             bar.setMax(255);
             bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
