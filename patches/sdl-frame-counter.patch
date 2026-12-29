@@ -1,8 +1,8 @@
 diff --git a/src/video/SDL_egl.c b/src/video/SDL_egl.c
-index 6af2e73..a4f3800 100644
+index 8b2f23d..12ec0d5 100644
 --- a/src/video/SDL_egl.c
 +++ b/src/video/SDL_egl.c
-@@ -1281,6 +1281,7 @@ bool SDL_EGL_SwapBuffers(SDL_VideoDevice *_this, EGLSurface egl_surface)
+@@ -1305,6 +1305,7 @@ bool SDL_EGL_SwapBuffers(SDL_VideoDevice *_this, EGLSurface egl_surface)
      if (!_this->egl_data->eglSwapBuffers(_this->egl_data->egl_display, egl_surface)) {
          return SDL_EGL_SetError("unable to show color buffer in an OS-native window", "eglSwapBuffers");
      }
@@ -10,3 +10,31 @@ index 6af2e73..a4f3800 100644
      return true;
  }
  
+diff --git a/src/video/SDL_video.c b/src/video/SDL_video.c
+index 625750e..385038b 100644
+--- a/src/video/SDL_video.c
++++ b/src/video/SDL_video.c
+@@ -20,6 +20,9 @@
+ */
+ 
+ #include "SDL_internal.h"
++#ifdef SDL_PLATFORM_ANDROID
++#include <mojoexec.h>
++#endif
+ 
+ // The high-level video driver subsystem
+ 
+@@ -6495,7 +6498,13 @@ SDL_FunctionPointer SDL_Vulkan_GetVkGetInstanceProcAddr(void)
+         SDL_SetError("No Vulkan loader has been loaded");
+         return NULL;
+     }
++#ifdef SDL_PLATFORM_ANDROID
++    // Hand out the same frame-counting wrapper as the LWJGL dlsym hook, the game compares the two
++    return (SDL_FunctionPointer)mojoexec_wrap_vulkan_function("vkGetInstanceProcAddr",
++            (void *)_this->vulkan_config.vkGetInstanceProcAddr);
++#else
+     return (SDL_FunctionPointer)_this->vulkan_config.vkGetInstanceProcAddr;
++#endif
+ }
+ 
+ void SDL_Vulkan_UnloadLibrary(void)

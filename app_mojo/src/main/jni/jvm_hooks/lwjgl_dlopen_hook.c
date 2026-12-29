@@ -14,39 +14,14 @@
 #include <log.h>
 
 #include <mojoexec.h>
-#include <vulkan/vulkan.h>
-
-// Vulkan frames never pass through the EGL swap of the window libraries, so they are counted here.
-
-static PFN_vkQueuePresentKHR real_queue_present;
-
-static VKAPI_ATTR VkResult VKAPI_CALL counted_queue_present(VkQueue queue, const VkPresentInfoKHR *info) {
-    VkResult result = real_queue_present(queue, info);
-    if(result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR) {
-        mojoexec_frame_presented();
-    }
-    return result;
-}
-
-// Do NOT wrap vkGetInstanceProcAddr / vkGetDeviceProcAddr here: SDL3 resolves
-// them directly with dlsym(), and Minecraft 26.4+ (RenderPearl) compares the
-// pointer returned to LWJGL against SDL_Vulkan_GetVkGetInstanceProcAddr() and
-// aborts with "vkGetInstanceProcAddr mismatch" if they differ.
-static void* wrap_vulkan_function(const char *name, void *function) {
-    if(function == NULL || name == NULL) return function;
-    if(strcmp(name, "vkQueuePresentKHR") == 0) {
-        real_queue_present = (PFN_vkQueuePresentKHR) function;
-        return (void*) counted_queue_present;
-    }
-    return function;
-}
 
 static jlong ndlsym_counted(__attribute__((unused)) JNIEnv *env,
                      __attribute__((unused)) jclass class,
                      jlong handle,
                      jlong name_ptr) {
     const char *name = (const char*) name_ptr;
-    return (jlong) wrap_vulkan_function(name, dlsym((void*) handle, name));
+    // Vulkan frames never pass through the EGL swap of the window libraries, see mojoexec/vulkan_fps.c
+    return (jlong) mojoexec_wrap_vulkan_function(name, dlsym((void*) handle, name));
 }
 
 /**
