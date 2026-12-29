@@ -36,6 +36,12 @@
             android:title="@string/preference_force_landscape_title"
             android:summary="@string/preference_force_landscape_description"
             android:icon="@drawable/ic_px_orientation" />
+        <Preference
+            android:key="cursor_style_setting"
+            android:title="@string/pref_cursor_style_title"
+            android:summary="@string/pref_cursor_style_summary"
+            android:fragment="git.artdeell.mojo.prefs.screens.LauncherPreferenceCursorFragment"
+            android:icon="@drawable/ic_px_virtual_mouse" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/preference_category_background">

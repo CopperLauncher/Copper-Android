@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.view.MotionEvent;
 import android.view.Surface;
 
+import git.mojo.sdl.input.SDLCursor;
+import git.artdeell.mojo.game.platform.cursor.CursorShape;
 import git.artdeell.mojo.game.GameView;
 import git.artdeell.mojo.game.platform.Platform;
 
@@ -19,10 +21,18 @@ public class SDLBackend implements PlatformBackend {
 
     public SDLBackend() {
         SDL.setGrabListener(SDLBackend::handleGrabStateChange);
-        SDL.setCursorChangeCallback(cursor -> {
-            if (cursor != null)
-                Platform.setCursor(cursor.getBitmap(), cursor.getXhot(), cursor.getYhot());
-            else Platform.setCursor(null, 0, 0);
+        SDL.setCursorChangeCallback(new SDLCursor.CursorChangeCallback() {
+            @Override
+            public void onCursorChange(SDLCursor cursor) {
+                if (cursor != null)
+                    Platform.setCursor(cursor.getBitmap(), cursor.getXhot(), cursor.getYhot());
+                else Platform.setCursor(null, 0, 0);
+            }
+
+            @Override
+            public void onSystemCursorChange(int systemCursorId) {
+                Platform.setStandardCursor(toCursorShape(systemCursorId));
+            }
         });
         SDL.setCursorWarpCallback((x, y) ->{
             Platform.setCursorPosition(x, y);
@@ -30,6 +40,37 @@ public class SDLBackend implements PlatformBackend {
             prevX = Platform.cursorX;
             prevY = Platform.cursorY;
         });
+    }
+
+    /** Maps SDL_SystemCursor values */
+    private static CursorShape toCursorShape(int id) {
+        switch (id) {
+            case 1:
+            case 23: return CursorShape.IBEAM;
+            case 3: return CursorShape.CROSSHAIR;
+            case 11:
+            case 27:
+            case 28: return CursorShape.HAND;
+            case 7:
+            case 15:
+            case 19:
+            case 29: return CursorShape.HRESIZE;
+            case 8:
+            case 13:
+            case 17:
+            case 30: return CursorShape.VRESIZE;
+            case 5:
+            case 6:
+            case 9:
+            case 12:
+            case 14:
+            case 16:
+            case 18:
+            case 31: return CursorShape.ALL_RESIZE;
+            case 10:
+            case 26: return CursorShape.NOT_ALLOWED;
+            default: return CursorShape.ARROW;
+        }
     }
 
     private static void handleGrabStateChange(boolean isGrabbing) {

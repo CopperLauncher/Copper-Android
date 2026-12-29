@@ -1,5 +1,7 @@
 package git.artdeell.mojo.game.platform.cursor;
 
+import android.content.Context;
+
 import git.artdeell.mojo.game.platform.input.PlatformGrabListener;
 
 /**
@@ -15,4 +17,9 @@ public interface PlatformCursorImplementor extends PlatformGrabListener {
      * Update cursor drawable on the screen
      */
     void onCursorChanged();
+
+    /**
+     * @return context used to load the standard cursor images
+     */
+    Context getImplementorContext();
 }

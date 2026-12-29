@@ -12,7 +12,6 @@ import android.os.Bundle;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.view.animation.OvershootInterpolator;
 import android.widget.Button;
 import android.widget.EdgeEffect;
@@ -22,7 +21,6 @@ import android.widget.ScrollView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.widget.NestedScrollView;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
@@ -95,9 +93,7 @@ public final class MicroAnimations {
     private static void attach(View view) {
         boolean buttons = AnimationManager.isEnabled(view.getContext(), AnimationManager.TYPE_BUTTONS);
         boolean content = AnimationManager.isEnabled(view.getContext(), AnimationManager.TYPE_CONTENT);
-        if (buttons && view instanceof SwitchCompat) {
-            squashOnToggle((SwitchCompat) view);
-        } else if (buttons && view instanceof MaterialButtonToggleGroup) {
+        if (buttons && view instanceof MaterialButtonToggleGroup) {
             glide((MaterialButtonToggleGroup) view);
         } else if (content && view instanceof RecyclerView) {
             elastic((RecyclerView) view);
@@ -111,34 +107,6 @@ public final class MicroAnimations {
             return;
         }
         view.setTag(R.id.tag_micro_animation, true);
-    }
-
-    /** Toggle squash: the switch stretches and springs back when its state changes */
-    private static void squashOnToggle(SwitchCompat toggle) {
-        final boolean[] checked = {toggle.isChecked()};
-        final ViewTreeObserver.OnPreDrawListener listener = () -> {
-            if (checked[0] != toggle.isChecked()) {
-                checked[0] = toggle.isChecked();
-                toggle.setScaleX(1.18f);
-                toggle.setScaleY(0.84f);
-                toggle.animate().scaleX(1f).scaleY(1f).setDuration(320)
-                        .setInterpolator(new OvershootInterpolator(3f)).start();
-            }
-            return true;
-        };
-        toggle.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override
-            public void onViewAttachedToWindow(@NonNull View v) {
-                checked[0] = toggle.isChecked();
-                v.getViewTreeObserver().addOnPreDrawListener(listener);
-            }
-
-            @Override
-            public void onViewDetachedFromWindow(@NonNull View v) {
-                v.getViewTreeObserver().removeOnPreDrawListener(listener);
-            }
-        });
-        if (toggle.isAttachedToWindow()) toggle.getViewTreeObserver().addOnPreDrawListener(listener);
     }
 
     /** Gliding tab: a highlight travels from the old button to the new one */

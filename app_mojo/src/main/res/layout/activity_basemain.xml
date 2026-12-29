@@ -37,7 +37,7 @@
 					android:focusable="false"
 					android:translationZ="1dp"
 					android:visibility="gone"
-					app:defaultCursorDrawable="@drawable/ic_mouse_pointer"/>
+					app:defaultCursorDrawable="@drawable/img_mouse_pointer_arrow"/>
 
 			</git.artdeell.mojo.game.GameView>
 

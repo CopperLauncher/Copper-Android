@@ -10,3 +10,5 @@ yourself after `git submodule update --init`.
 
 If you applied an older version of these patches, reset the submodules first:
 `git -C glfw checkout . && git -C sdl checkout . && git -C mojoexec checkout .`
+- `glfw-standard-cursor.patch`: reports the standard cursor shape picked by the game to the launcher.
+- `sdl-system-cursor.patch`: does the same for SDL system cursors.

@@ -30,6 +30,10 @@ public class Instance extends DisplayInstance {
     public int argsMode;
     public String selectedRuntime;
     public String controlLayout;
+    /** Skips the mods check on Play when true. Defaults to false, so the check runs for existing instances */
+    public boolean disableModsCheck;
+    /** Skips every download on launch and uses only files already on disk. Defaults to false */
+    public boolean disableDownloader;
     public boolean sharedData;
     /** Per-instance ANGLE switches, independent from the global ones. null means off, only one can be on */
     public Boolean useAngle;

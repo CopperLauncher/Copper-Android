@@ -1,0 +1,26 @@
+diff --git a/jni_bindings/src/main/java/git/mojo/sdl/SDL.java b/jni_bindings/src/main/java/git/mojo/sdl/SDL.java
+index 4567108..039c75d 100644
+--- a/jni_bindings/src/main/java/git/mojo/sdl/SDL.java
++++ b/jni_bindings/src/main/java/git/mojo/sdl/SDL.java
+@@ -175,8 +175,7 @@ public class SDL {
+     }
+ 
+     public static boolean setSystemCursor(int cursorID) {
+-        // TODO: implement system cursors (point,loading, etc) on Mojo side
+-        cursorCallback.onCursorChange(null);
++        cursorCallback.onSystemCursorChange(cursorID);
+         return true;
+     }
+ 
+diff --git a/jni_bindings/src/main/java/git/mojo/sdl/input/SDLCursor.java b/jni_bindings/src/main/java/git/mojo/sdl/input/SDLCursor.java
+index 398bdae..e6919af 100644
+--- a/jni_bindings/src/main/java/git/mojo/sdl/input/SDLCursor.java
++++ b/jni_bindings/src/main/java/git/mojo/sdl/input/SDLCursor.java
+@@ -5,6 +5,7 @@ import android.graphics.Bitmap;
+ public class SDLCursor {
+     public interface CursorChangeCallback {
+         void onCursorChange(SDLCursor cursor);
++        void onSystemCursorChange(int systemCursorId);
+     }
+     public interface CursorWarpCallback {
+         void onCursorWarp(double x, double y);

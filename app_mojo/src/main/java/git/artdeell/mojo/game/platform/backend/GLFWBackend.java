@@ -6,8 +6,10 @@ import android.view.Surface;
 
 import git.artdeell.mojo.LwjglGlfwKeycode;
 import git.artdeell.mojo.game.platform.Platform;
+import git.artdeell.mojo.game.platform.cursor.CursorShape;
 
 import git.artdeell.dnbootstrap.glfw.GLFW;
+import git.artdeell.dnbootstrap.glfw.GLFWCursor;
 
 /**
  * GLFW Platform implementation
@@ -20,11 +22,35 @@ public class GLFWBackend implements PlatformBackend {
             Platform.grabStateChanged(isGrabbing);
         });
         GLFW.setPositionCallback(Platform::setCursorPosition);
-        GLFW.setCursorCallback(cursor -> {
-            if (cursor != null)
-                Platform.setCursor(cursor.getBitmap(), cursor.getXhot(), cursor.getYhot());
-            else Platform.setCursor(null, 0, 0);
+        GLFW.setCursorCallback(new GLFW.CursorCallback() {
+            @Override
+            public void onCursorUse(GLFWCursor cursor) {
+                if (cursor != null)
+                    Platform.setCursor(cursor.getBitmap(), cursor.getXhot(), cursor.getYhot());
+                else Platform.setCursor(null, 0, 0);
+            }
+
+            @Override
+            public void onStandardCursorUse(int shape) {
+                Platform.setStandardCursor(toCursorShape(shape));
+            }
         });
+    }
+
+    private static CursorShape toCursorShape(int shape) {
+        switch (shape) {
+            case 0x36001: return CursorShape.ARROW;
+            case 0x36002: return CursorShape.IBEAM;
+            case 0x36003: return CursorShape.CROSSHAIR;
+            case 0x36004: return CursorShape.HAND;
+            case 0x36005: return CursorShape.HRESIZE;
+            case 0x36006: return CursorShape.VRESIZE;
+            case 0x36007:
+            case 0x36008:
+            case 0x36009: return CursorShape.ALL_RESIZE;
+            case 0x3600A: return CursorShape.NOT_ALLOWED;
+            default: return null;
+        }
     }
 
     @Override

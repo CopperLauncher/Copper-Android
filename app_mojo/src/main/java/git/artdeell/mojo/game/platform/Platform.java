@@ -22,6 +22,8 @@ import git.artdeell.mojo.game.platform.backend.PlatformBackend;
 import git.artdeell.mojo.game.platform.backend.SDLBackend;
 import git.artdeell.mojo.game.platform.clipboard.AndroidClipboard;
 import git.artdeell.mojo.game.platform.dialog.FileDialogBridge;
+import git.artdeell.mojo.game.platform.cursor.CursorShape;
+import git.artdeell.mojo.game.platform.cursor.CursorUtils;
 import git.artdeell.mojo.game.platform.cursor.PlatformCursor;
 import git.artdeell.mojo.game.platform.cursor.PlatformCursorImplementor;
 import git.artdeell.mojo.game.platform.input.PlatformGamepad;
@@ -148,6 +150,18 @@ public class Platform {
      */
     public static void setCursor(Bitmap bitmap, int xhot, int yhot) {
         mPlatformCursor = bitmap == null ? null : new PlatformCursor(bitmap, xhot, yhot);
+        mCursorImplementor.onCursorChanged();
+    }
+
+    /**
+     * Use one of the standard cursors
+     *
+     * @param shape requested shape, or null for the default pointer
+     */
+    public static void setStandardCursor(CursorShape shape) {
+        if(mCursorImplementor == null) return;
+        mPlatformCursor = shape == null ? null
+                : CursorUtils.load(mCursorImplementor.getImplementorContext(), shape);
         mCursorImplementor.onCursorChanged();
     }
 
