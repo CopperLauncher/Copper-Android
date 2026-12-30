@@ -18,7 +18,7 @@
 typedef struct {
     uint32_t api;
     // extensions reported by the driver
-    bool extSync2, extMultiDraw, extDivisor, extTimeline, extQueryReset, extRenderPass2;
+    bool extSync2, extMultiDraw, extDivisor, khrDivisor, extTimeline, extQueryReset, extRenderPass2;
     // features the driver really has
     bool sync2, multiDraw, divisor, drawParams, timeline, queryReset;
     VkPhysicalDeviceFeatures core;
@@ -84,6 +84,7 @@ static Caps probe(VkPhysicalDevice pd) {
         if(!strcmp(n, "VK_KHR_synchronization2")) c.extSync2 = true;
         else if(!strcmp(n, "VK_EXT_multi_draw")) c.extMultiDraw = true;
         else if(!strcmp(n, "VK_EXT_vertex_attribute_divisor")) c.extDivisor = true;
+        else if(!strcmp(n, "VK_KHR_vertex_attribute_divisor")) c.khrDivisor = true;
         else if(!strcmp(n, "VK_KHR_timeline_semaphore")) c.extTimeline = true;
         else if(!strcmp(n, "VK_EXT_host_query_reset")) c.extQueryReset = true;
         else if(!strcmp(n, "VK_KHR_create_renderpass2")) c.extRenderPass2 = true;
@@ -106,7 +107,7 @@ static Caps probe(VkPhysicalDevice pd) {
         c.timeline = timeline.timelineSemaphore;
         c.queryReset = reset.hostQueryReset;
     }
-    if(forced()) c.sync2 = c.multiDraw = c.divisor = false, c.core.multiDrawIndirect = c.core.fillModeNonSolid = VK_FALSE;
+    if(forced()) c.sync2 = c.multiDraw = c.extDivisor = false, c.core.multiDrawIndirect = c.core.fillModeNonSolid = VK_FALSE;
     return c;
 }
 
@@ -137,7 +138,7 @@ static VKAPI_ATTR void VKAPI_CALL w_vkGetPhysicalDeviceProperties2(VkPhysicalDev
     VkPhysicalDeviceMultiDrawPropertiesEXT* multi = find_struct(out->pNext, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MULTI_DRAW_PROPERTIES_EXT);
     if(multi && !c.multiDraw) multi->maxMultiDrawCount = 1024;
     VkPhysicalDeviceVertexAttributeDivisorPropertiesEXT* divisor = find_struct(out->pNext, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VERTEX_ATTRIBUTE_DIVISOR_PROPERTIES_EXT);
-    if(divisor && !c.divisor) divisor->maxVertexAttribDivisor = 1;
+    if(divisor && !c.extDivisor) divisor->maxVertexAttribDivisor = 1;
 }
 
 static VKAPI_ATTR void VKAPI_CALL w_vkGetPhysicalDeviceFeatures(VkPhysicalDevice pd, VkPhysicalDeviceFeatures* out) {
@@ -251,9 +252,10 @@ static VKAPI_ATTR VkResult VKAPI_CALL w_vkCreateDevice(
         VkPhysicalDevice pd, const VkDeviceCreateInfo* info, const VkAllocationCallbacks* alloc, VkDevice* out) {
     INST(vkCreateDevice);
     Caps c = probe(pd);
-    emu.sync2 = !c.sync2;
-    emu.multiDraw = !c.multiDraw;
-    emu.divisor = !c.divisor;
+    // The feature alone is not enough, the extension name must exist for the driver to accept it
+    emu.sync2 = !(c.sync2 && c.extSync2);
+    emu.multiDraw = !(c.multiDraw && c.extMultiDraw);
+    emu.divisor = !(c.divisor && (c.extDivisor || c.khrDivisor));
     emu.multiDrawIndirect = !c.core.multiDrawIndirect;
     emu.fill = !c.core.fillModeNonSolid;
     emu.clamp = !c.core.depthClamp;
@@ -267,7 +269,11 @@ static VKAPI_ATTR VkResult VKAPI_CALL w_vkCreateDevice(
         const char* n = info->ppEnabledExtensionNames[i];
         if(emu.sync2 && !strcmp(n, "VK_KHR_synchronization2")) continue;
         if(emu.multiDraw && !strcmp(n, "VK_EXT_multi_draw")) continue;
-        if(emu.divisor && !strcmp(n, "VK_EXT_vertex_attribute_divisor")) continue;
+        if(!strcmp(n, "VK_EXT_vertex_attribute_divisor")) {
+            if(emu.divisor) continue;
+            // Some drivers only ship the promoted KHR version, its structures are compatible
+            if(!c.extDivisor) n = "VK_KHR_vertex_attribute_divisor";
+        }
         hasTimeline |= !strcmp(n, "VK_KHR_timeline_semaphore");
         hasReset |= !strcmp(n, "VK_EXT_host_query_reset");
         hasPass2 |= !strcmp(n, "VK_KHR_create_renderpass2");
@@ -344,6 +350,7 @@ static VKAPI_ATTR VkResult VKAPI_CALL w_vkCreateDevice(
         copy.pEnabledFeatures = &core;
     }
 
+    for(uint32_t i = 0; i < extensionCount; i++) LOG("enabling %s", extensions[i]);
     VkResult result = vkCreateDevice(pd, &copy, alloc, out);
     revert();
     free(extensions);
