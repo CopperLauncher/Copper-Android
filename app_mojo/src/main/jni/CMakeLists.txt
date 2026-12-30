@@ -59,6 +59,7 @@ add_library(mojort SHARED
         stdio_is.c
         minibridge.c
         fps_counter.c
+        vulkan_emulation.c
 )
 
 target_include_directories(mojort PRIVATE .)

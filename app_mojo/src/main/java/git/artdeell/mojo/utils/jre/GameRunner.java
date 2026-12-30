@@ -1,6 +1,7 @@
 package git.artdeell.mojo.utils.jre;
 
 import android.content.Context;
+import android.system.Os;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.widget.Toast;
@@ -375,6 +376,10 @@ public class GameRunner {
         LauncherPreferences.PREF_USE_SYSTEM_ANGLE = instance.shouldUseSystemAngle();
         gameRenderer.setupEnvironment(activity);
         JREUtils.setGameEnvironment(activity, versionEnvMap);
+        // Read by the native Vulkan hook. Only Minecraft versions above 26.2 can use it
+        boolean emulateVulkan = LauncherPreferences.PREF_VULKAN_EMULATION
+                && Tools.isMcVersionAtLeast(versionId, 26, 3);
+        Os.setenv("COPPER_VK_EMULATION", emulateVulkan ? "1" : "0", true);
         JREUtils.chdir(instance.getGameDirectory().getAbsolutePath());
 
         if(!gameRenderer.maybeSetupRenderer()) {

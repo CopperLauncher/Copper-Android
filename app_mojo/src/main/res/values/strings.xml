@@ -350,6 +350,8 @@
     <string name="preference_use_angle_title">Use ANGLE</string>
     <string name="preference_use_system_angle_title">Use system ANGLE</string>
     <string name="preference_use_system_angle_description">Use your device\u0027s system-provided ANGLE driver instead of the app\u0027s version.</string>
+    <string name="preference_vulkan_emulation_title">Vulkan Extension Emulation</string>
+    <string name="preference_vulkan_emulation_description">Allows the usage of Vulkan API on devices with unsupported hardware by emulating the missing Vulkan extensions. Only works on Minecraft versions above 26.2.</string>
     <string name="preference_use_angle_description">Allows using ANGLE instead of the system driver. Can fix graphical issues with mods on some GPUs</string>
     <string name="preference_force_english_title">Force language to English</string>
     <string name="preference_force_english_description">Allows you to see original strings, as intended by developers. Requires a restart.</string>

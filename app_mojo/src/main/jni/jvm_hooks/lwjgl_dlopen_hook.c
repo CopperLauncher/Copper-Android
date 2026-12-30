@@ -14,6 +14,7 @@
 #include <log.h>
 
 #include <mojoexec.h>
+#include "vulkan_emulation.h"
 
 static jlong ndlsym_counted(__attribute__((unused)) JNIEnv *env,
                      __attribute__((unused)) jclass class,
@@ -21,7 +22,8 @@ static jlong ndlsym_counted(__attribute__((unused)) JNIEnv *env,
                      jlong name_ptr) {
     const char *name = (const char*) name_ptr;
     // Vulkan frames never pass through the EGL swap of the window libraries, see mojoexec/vulkan_fps.c
-    return (jlong) mojoexec_wrap_vulkan_function(name, dlsym((void*) handle, name));
+    void* function = mojoexec_wrap_vulkan_function(name, dlsym((void*) handle, name));
+    return (jlong) vulkan_emulation_wrap(name, function);
 }
 
 /**
