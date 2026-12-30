@@ -625,6 +625,14 @@ static VKAPI_ATTR VkResult VKAPI_CALL w_vkCreateInstance(const VkInstanceCreateI
     return result;
 }
 
+// Minecraft refuses Vulkan if SDL and LWJGL disagree on vkGetInstanceProcAddr, so the pointer
+// SDL hands to Java has to be replaced by the same wrapper
+static void* (*sdlGetInstanceProcAddr)(void);
+
+static void* w_SDL_Vulkan_GetVkGetInstanceProcAddr(void) {
+    return vulkan_emulation_wrap("vkGetInstanceProcAddr", sdlGetInstanceProcAddr());
+}
+
 static bool is(const char* name, const char* base, const char* suffix) {
     size_t length = strlen(base);
     return !strncmp(name, base, length) && (!name[length] || !strcmp(name + length, suffix));
@@ -632,6 +640,12 @@ static bool is(const char* name, const char* base, const char* suffix) {
 
 void* vulkan_emulation_wrap(const char* name, void* real) {
     if(name == NULL || !enabled()) return real;
+
+    if(!strcmp(name, "SDL_Vulkan_GetVkGetInstanceProcAddr")) {
+        if(!real) return real;
+        sdlGetInstanceProcAddr = (void* (*)(void)) real;
+        return (void*) w_SDL_Vulkan_GetVkGetInstanceProcAddr;
+    }
 
     if(!strcmp(name, "vkGetInstanceProcAddr")) {
         if(!real) return real;
