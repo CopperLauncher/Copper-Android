@@ -384,6 +384,7 @@ public class LauncherActivity extends BaseActivity {
                 }
         );
         checkNotificationPermission();
+        git.artdeell.mojo.utils.GithubUpdater.check(this);
         if(LauncherPreferences.PREF_MIGRATION_NOTICE)
             MojoApplication.sExecutorService.submit(this::checkPreviousInstalls);
 

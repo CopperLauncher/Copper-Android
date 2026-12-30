@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/renderer_download_button"
+    style="@style/Widget.Material3.Button.IconButton"
+    android:layout_width="40dp"
+    android:layout_height="40dp"
+    android:contentDescription="@string/renderer_download_button"
+    app:icon="@drawable/ic_download"
+    app:iconTint="?attr/colorOnSurfaceVariant" />

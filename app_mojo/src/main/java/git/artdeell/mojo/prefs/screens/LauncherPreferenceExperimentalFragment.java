@@ -4,6 +4,7 @@ import android.os.Bundle;
 
 import androidx.preference.SwitchPreferenceCompat;
 
+import git.artdeell.mojo.utils.GithubUpdater;
 import git.artdeell.mojo.utils.GpuUtils;
 
 import git.artdeell.mojo.R;
@@ -18,5 +19,15 @@ public class LauncherPreferenceExperimentalFragment extends LauncherPreferenceFr
         boolean hasFreedreno = GpuUtils.getGlInfo().isAdreno();
         sysmem.setVisible(hasFreedreno);
         ubwc.setVisible(hasFreedreno);
+
+        SwitchPreferenceCompat githubUpdates = requirePreference("githubUpdates", SwitchPreferenceCompat.class);
+        githubUpdates.setOnPreferenceChangeListener((preference, newValue) -> {
+            if (Boolean.TRUE.equals(newValue) && getActivity() != null) {
+                git.artdeell.mojo.prefs.LauncherPreferences.PREF_GITHUB_UPDATES = true;
+                GithubUpdater.requestInstallPermission(getActivity());
+                GithubUpdater.check(getActivity(), true);
+            }
+            return true;
+        });
     }
 }

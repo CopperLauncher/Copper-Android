@@ -534,6 +534,15 @@
     <string name="notif_download_finished_desc">Click here to start it!</string>
     <string name="preference_category_gestures">Gestures</string>
     <string name="preference_category_buttons">Buttons</string>
+    <string name="preference_github_updates_title">Enable updates from GitHub</string>
+    <string name="preference_github_updates_description">Check GitHub for a newer Copper release and offer to download it when one is available.</string>
+    <string name="github_update_title">Update available</string>
+    <string name="github_update_message">Copper %1$s is available.\nYou are using %2$s.</string>
+    <string name="github_update_downloading">Downloading update…</string>
+    <string name="github_update_failed">Could not download the update. Check your connection and try again.</string>
+    <string name="github_update_install_permission">Copper needs permission to install apps to install the update. Allow it, then come back and download again.</string>
+    <string name="github_update_remind_later">Remind me in 7 days</string>
+    <string name="renderer_download_button">Download renderers</string>
     <string name="preference_category_experimental_settings">Experimental fuckury</string>
     <string name="preference_category_java_tweaks">Java Tweaks</string>
     <string name="preference_category_main_categories">Categories</string>

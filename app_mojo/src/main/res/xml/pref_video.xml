@@ -5,7 +5,7 @@
     <git.artdeell.mojo.prefs.BackButtonPreference />
 
     <PreferenceCategory android:title="@string/preference_category_video" >
-        <androidx.preference.ListPreference
+        <git.artdeell.mojo.prefs.RendererListPreference
             android:title="@string/mcl_setting_category_renderer"
             android:key="renderer"
             android:defaultValue="opengles2"

@@ -86,6 +86,7 @@ public class LauncherPreferences {
 
     /** Experimental: when true, CurseForge is left out of content searches and Modrinth is used alone,
      *  since its API can be noticeably slower than Modrinth's. */
+    public static boolean PREF_GITHUB_UPDATES = false;
     public static boolean PREF_DISABLE_CURSEFORGE_API = false;
     /** Experimental: user-supplied CurseForge API key, used instead of the bundled one when non-empty. */
     public static String PREF_CURSEFORGE_API_KEY_OVERRIDE = "";
@@ -95,6 +96,7 @@ public class LauncherPreferences {
         Tools.initStorageConstants(ctx);
         boolean isDevicePowerful = isDevicePowerful(ctx);
 
+        PREF_GITHUB_UPDATES = DEFAULT_PREF.getBoolean("githubUpdates", false);
         PREF_DISABLE_CURSEFORGE_API = DEFAULT_PREF.getBoolean("disableCurseforgeApi", false);
         PREF_CURSEFORGE_API_KEY_OVERRIDE = DEFAULT_PREF.getString("curseforgeApiKeyOverride", "");
         PREF_RENDERER = DEFAULT_PREF.getString("renderer", "opengles2");
