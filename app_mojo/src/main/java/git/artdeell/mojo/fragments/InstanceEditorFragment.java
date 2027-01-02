@@ -41,6 +41,7 @@ import git.artdeell.mojo.modding.modpacks.ExportMrpackDialog;
 import git.artdeell.mojo.multirt.MultiRTUtils;
 import git.artdeell.mojo.multirt.RTSpinnerAdapter;
 import git.artdeell.mojo.multirt.Runtime;
+import git.artdeell.mojo.tasks.mojson.MoJsonExtras;
 import git.artdeell.mojo.instances.InstanceIconProvider;
 import git.artdeell.mojo.instances.RoundedIconDrawable;
 import git.artdeell.mojo.utils.profiles.VersionSelectorDialog;
@@ -258,11 +259,13 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
      * Show the backend spinner when the instance version is MC 26.2+.
      */
     private void updateBackendVisibility(Context context) {
-        String versionId = mDefaultVersion.getText().toString();
-        int visibility = Tools.isMcVersionAtLeast(versionId, 1, 21) ? View.VISIBLE : View.GONE;
+        String versionId = MoJsonExtras.normalizeVersionId(mDefaultVersion.getText().toString());
+        int visibility = Tools.isMcVersionAtLeast(versionId, 26, 2) ? View.VISIBLE : View.GONE;
         mDefaultBackend.setVisibility(visibility);
         View backendLabel = getView().findViewById(R.id.textView8);
         if(backendLabel != null) backendLabel.setVisibility(visibility);
+        View backendArrow = getView().findViewById(R.id.vprof_editor_backend_arrow);
+        if(backendArrow != null) backendArrow.setVisibility(visibility);
     }
 
     private void openBackendDialog() {
@@ -402,7 +405,9 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
             int backendIndex = mDefaultBackend.getSelectedItemPosition();
             String rawBackend = (backendIndex >= 0 && backendIndex < mBackendValues.size())
                     ? mBackendValues.get(backendIndex) : "default";
-            mInstance.backend = "default".equals(rawBackend) ? null : rawBackend;
+            // "default" is kept after an override so the next launch resets options.txt
+            boolean neverSet = "default".equals(rawBackend) && mInstance.backend == null;
+            mInstance.backend = neverSet ? null : rawBackend;
         }
 
         try {

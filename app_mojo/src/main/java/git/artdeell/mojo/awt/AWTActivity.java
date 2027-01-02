@@ -70,6 +70,12 @@ public class AWTActivity extends BaseActivity implements View.OnTouchListener {
     private boolean mIsVirtualMouseEnabled;
     private boolean mIsTrusted;
 
+    @Override
+    protected boolean shouldIgnoreNotch() {
+        // Keeps the control buttons clear of the camera cutout
+        return false;
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     @Override
     protected void onCreate(Bundle savedInstanceState) {

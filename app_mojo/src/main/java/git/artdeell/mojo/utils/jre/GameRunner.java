@@ -132,17 +132,22 @@ public class GameRunner {
     /**
      * Persist the per-instance graphics backend choice into options.txt.
      * MC 26.2+ reads preferredGraphicsBackend (default/opengl/vulkan) from there;
-     * older versions ignore the key, but we still skip writing for them.
+     * older versions ignore the key. A stored "default" resets the key once
+     * and is then cleared, so later in-game changes are left alone.
      */
     private static void applyGraphicsBackend(Instance instance, String versionId) {
         String backend = instance.getLaunchBackend();
-        if(backend == null || "default".equals(backend)) return;
-        if(!Tools.isMcVersionAtLeast(versionId, 1, 21)) return;
+        if(backend == null) return;
+        if(!Tools.isMcVersionAtLeast(versionId, 26, 2)) return;
         try {
             MCOptionUtils.load(instance.getGameDirectory().getAbsolutePath());
             if(!backend.equals(MCOptionUtils.get("preferredGraphicsBackend"))) {
                 MCOptionUtils.set("preferredGraphicsBackend", backend);
                 MCOptionUtils.save();
+            }
+            if("default".equals(backend)) {
+                instance.backend = null;
+                instance.maybeWrite();
             }
         }catch (Exception e) {
             Log.w("GameRunner", "Failed to apply graphics backend", e);
