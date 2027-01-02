@@ -44,6 +44,7 @@ import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.kdt.LoggerView;
 
+import git.artdeell.mojo.recorder.FfmpegPluginDialog;
 import git.artdeell.mojo.recorder.GameRecorder;
 import android.Manifest;
 import android.content.pm.PackageManager;
@@ -412,6 +413,10 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         if (!GameRecorder.isSupported()) return;
         if (GameRecorder.isRecording()) {
             stopRecording();
+            return;
+        }
+        if (GameRecorder.needsFfmpegPlugin(this)) {
+            FfmpegPluginDialog.show(this);
             return;
         }
         if (GameRecorder.wantsGameSound(this)) {

@@ -97,7 +97,7 @@ final class Mp4Writer {
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
-    private static AudioRecord createPlaybackRecord(MediaProjection projection) {
+    static AudioRecord createPlaybackRecord(MediaProjection projection) {
         AudioPlaybackCaptureConfiguration config = new AudioPlaybackCaptureConfiguration.Builder(projection)
                 .addMatchingUid(Process.myUid())
                 .build();
@@ -114,7 +114,7 @@ final class Mp4Writer {
                 .build());
     }
 
-    private static AudioRecord createMicrophoneRecord() {
+    static AudioRecord createMicrophoneRecord() {
         int minimum = AudioRecord.getMinBufferSize(SAMPLE_RATE,
                 AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
         return checkRecord(new AudioRecord(MediaRecorder.AudioSource.MIC, SAMPLE_RATE,
@@ -126,6 +126,26 @@ final class Mp4Writer {
         if (record.getState() == AudioRecord.STATE_INITIALIZED) return record;
         record.release();
         throw new IllegalStateException("Could not open the audio input");
+    }
+
+    /** @return the closest size, no larger than asked, that the hardware encoder handles cleanly */
+    static int[] supportedSize(int width, int height) throws IOException {
+        MediaCodec codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
+        try {
+            MediaCodecInfo.VideoCapabilities video = codec.getCodecInfo()
+                    .getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC).getVideoCapabilities();
+            // Several chips garble the picture unless both sides are whole 16 pixel blocks
+            int stepX = Math.max(16, video.getWidthAlignment());
+            int stepY = Math.max(16, video.getHeightAlignment());
+            for (float scale = 1f; scale > 0.3f; scale *= 0.85f) {
+                int w = (int) (width * scale) / stepX * stepX;
+                int h = (int) (height * scale) / stepY * stepY;
+                if (video.isSizeSupported(w, h)) return new int[]{w, h};
+            }
+            return new int[]{1280, 720};
+        } finally {
+            codec.release();
+        }
     }
 
     Surface getSurface() {

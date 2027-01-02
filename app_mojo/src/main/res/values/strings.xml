@@ -1147,4 +1147,16 @@
         <item>75</item>
         <item>50</item>
     </string-array>
+    <string name="recorder_encoder">Video encoder</string>
+    <string name="recorder_encoder_hardware">Hardware</string>
+    <string name="recorder_encoder_ffmpeg">FFmpeg (use if videos are broken)</string>
+    <string name="recorder_ffmpeg_message">Recording with FFmpeg needs the FFmpeg plugin. Install it, then start recording again.</string>
+    <string-array name="recorder_encoder_names">
+        <item>@string/recorder_encoder_hardware</item>
+        <item>@string/recorder_encoder_ffmpeg</item>
+    </string-array>
+    <string-array name="recorder_encoder_values" translatable="false">
+        <item>hardware</item>
+        <item>ffmpeg</item>
+    </string-array>
 </resources>

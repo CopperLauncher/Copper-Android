@@ -13,6 +13,7 @@ import android.os.Process;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 
+import git.artdeell.mojo.recorder.GameRecorder;
 import git.artdeell.mojo.game.GameActivity;
 
 import git.artdeell.mojo.R;
@@ -25,6 +26,10 @@ public class GameService extends Service {
     private static final WeakReference<Service> sGameService = new WeakReference<>(null);
     private final LocalBinder mLocalBinder = new LocalBinder();
 
+    private static void finishRecording() {
+        if (GameRecorder.isSupported()) GameRecorder.stop(true);
+    }
+
     @Override
     public void onCreate() {
         Tools.buildNotificationChannel(getApplicationContext());
@@ -34,6 +39,7 @@ public class GameService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if(intent != null && intent.getBooleanExtra("kill", false)) {
             stopSelf();
+            finishRecording();
             Process.killProcess(Process.myPid());
             return START_NOT_STICKY;
         }
@@ -66,6 +72,7 @@ public class GameService extends Service {
     public void onTaskRemoved(Intent rootIntent) {
         //At this point in time  only the game runs and the user poofed the window, time to die
         stopSelf();
+        finishRecording();
         Process.killProcess(Process.myPid());
     }
 

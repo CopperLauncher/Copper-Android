@@ -55,6 +55,11 @@ public final class GameRecorder {
         return sSession == null ? 0 : SystemClock.elapsedRealtime() - sSession.startedAt;
     }
 
+    /** @return true when the FFmpeg encoder is selected but its plugin is not installed */
+    public static boolean needsFfmpegPlugin(Context context) {
+        return RecordingFiles.useFfmpeg(context) && !FfmpegWriter.isAvailable(context);
+    }
+
     /** @return whether the user asked for game sound and this Android version can capture it */
     public static boolean wantsGameSound(Context context) {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && RecordingFiles.useGameSound(context);
@@ -87,17 +92,17 @@ public final class GameRecorder {
         if (session == null) return null;
         sSession = null;
         File file = session.finish();
-        if (file != null && RecordingFiles.autoSave(session.context)) {
-            if (exiting) {
-                Thread copy = new Thread(() -> RecordingFiles.copyToGallery(session.context, file));
-                copy.start();
-                try {
-                    copy.join();
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-            } else {
-                new Thread(() -> RecordingFiles.copyToGallery(session.context, file)).start();
+        if (file == null) return null;
+        Thread after = new Thread(() -> {
+            if (session.ffmpeg != null) session.ffmpeg.mergeSound();
+            if (RecordingFiles.autoSave(session.context)) RecordingFiles.copyToGallery(session.context, file);
+        });
+        after.start();
+        if (exiting) {
+            try {
+                after.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
         }
         return file;
@@ -112,7 +117,10 @@ public final class GameRecorder {
         private final Object lock = new Object();
         private Handler worker;
         private final MediaProjection projection;
+        // Exactly one of writer and ffmpeg is set
         private Mp4Writer writer;
+        FfmpegWriter ffmpeg;
+        private final GlFrameWriter gl = new GlFrameWriter();
         private Surface surface;
         private Bitmap frame;
         private File output;
@@ -131,10 +139,11 @@ public final class GameRecorder {
             int scale = RecordingFiles.resolutionPercent(context);
             float width = source.getWidth() * scale / 100f;
             float height = source.getHeight() * scale / 100f;
-            float limit = Math.min(1f, MAX_SIDE / Math.max(width, height));
-            // Some video encoders only take multiples of 8
-            int videoWidth = Math.round(width * limit) & ~7;
-            int videoHeight = Math.round(height * limit) & ~7;
+            boolean software = RecordingFiles.useFfmpeg(context);
+            // The phone has to encode in real time next to the game, so software stays smaller
+            float limit = Math.min(1f, (software ? 1280 : MAX_SIDE) / Math.max(width, height));
+            int videoWidth = Math.round(width * limit) & ~15;
+            int videoHeight = Math.round(height * limit) & ~15;
 
             boolean microphone = RecordingFiles.useMicrophone(context)
                     && ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
@@ -142,9 +151,17 @@ public final class GameRecorder {
             String stamp = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(new Date());
             output = new File(RecordingFiles.directory(context), "Copper_" + stamp + ".mp4");
             try {
-                writer = new Mp4Writer(output, videoWidth, videoHeight, FRAME_RATE, projection, microphone);
-                surface = writer.getSurface();
-                writer.start();
+                if (software) {
+                    ffmpeg = new FfmpegWriter(context, output, videoWidth, videoHeight, FRAME_RATE,
+                            projection, microphone);
+                } else {
+                    int[] size = Mp4Writer.supportedSize(videoWidth, videoHeight);
+                    videoWidth = size[0];
+                    videoHeight = size[1];
+                    writer = new Mp4Writer(output, videoWidth, videoHeight, FRAME_RATE, projection, microphone);
+                    surface = writer.getSurface();
+                    writer.start();
+                }
             } catch (Exception e) {
                 Log.e(TAG, "Could not start recording", e);
                 output.delete();
@@ -190,17 +207,17 @@ public final class GameRecorder {
 
         private void drawFrame() {
             synchronized (lock) {
-                if (!running || !surface.isValid()) return;
-                try {
-                    Canvas canvas = surface.lockHardwareCanvas();
-                    canvas.drawBitmap(frame, 0, 0, null);
-                    canvas.scale((float) canvas.getWidth() / source.getWidth(),
-                            (float) canvas.getHeight() / source.getHeight());
-                    cursor.drawCursor(canvas);
-                    surface.unlockCanvasAndPost(canvas);
-                } catch (Exception e) {
-                    Log.w(TAG, "Dropped a frame", e);
-                }
+                if (!running) return;
+            }
+            try {
+                Canvas canvas = new Canvas(frame);
+                canvas.scale((float) frame.getWidth() / source.getWidth(),
+                        (float) frame.getHeight() / source.getHeight());
+                cursor.drawCursor(canvas);
+                if (ffmpeg != null) ffmpeg.write(frame);
+                else gl.draw(surface, frame);
+            } catch (Exception e) {
+                Log.w(TAG, "Dropped a frame", e);
             }
         }
 
@@ -213,13 +230,21 @@ public final class GameRecorder {
             synchronized (lock) {
                 running = false;
             }
+            // GL has to be released on the thread that used it
+            worker.post(gl::release);
             thread.quitSafely();
-            boolean saved = writer.finish();
+            try {
+                thread.join(3000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            boolean saved = ffmpeg != null ? ffmpeg.finish() : writer.finish();
             if (projection != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 projection.stop();
                 context.stopService(new Intent(context, RecorderService.class));
             }
             if (saved) return output;
+            if (ffmpeg != null) ffmpeg.discard();
             output.delete();
             return null;
         }

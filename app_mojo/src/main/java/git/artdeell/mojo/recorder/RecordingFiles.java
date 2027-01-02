@@ -28,9 +28,15 @@ public final class RecordingFiles {
     public static final String PREF_GAME_SOUND = "recorderGameSound";
     public static final String PREF_AUTO_SAVE = "recorderAutoSave";
 
+    public static final String PREF_ENCODER = "recorderEncoder";
+
     private static final String MIME = "video/mp4";
 
     private RecordingFiles() {}
+
+    static boolean useFfmpeg(Context context) {
+        return "ffmpeg".equals(PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_ENCODER, "hardware"));
+    }
 
     static int resolutionPercent(Context context) {
         String value = PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_RESOLUTION, "100");

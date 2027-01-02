@@ -11,6 +11,8 @@ import androidx.core.content.ContextCompat;
 import androidx.preference.SwitchPreferenceCompat;
 
 import git.artdeell.mojo.R;
+import git.artdeell.mojo.recorder.FfmpegPluginDialog;
+import git.artdeell.mojo.utils.plugins.LibraryPlugin;
 import git.artdeell.mojo.recorder.RecordingFiles;
 
 public class LauncherPreferenceRecorderFragment extends LauncherPreferenceFragment {
@@ -27,6 +29,14 @@ public class LauncherPreferenceRecorderFragment extends LauncherPreferenceFragme
     @Override
     public void onCreatePreferences(Bundle b, String str) {
         addPreferencesFromResource(R.xml.pref_recorder);
+        requirePreference(RecordingFiles.PREF_ENCODER).setOnPreferenceChangeListener((preference, value) -> {
+            if ("ffmpeg".equals(value) && LibraryPlugin.discoverPlugin(requireContext(),
+                    LibraryPlugin.ID_FFMPEG_PLUGIN) == null) {
+                // Still selected, so it works as soon as the plugin is installed
+                FfmpegPluginDialog.show(requireActivity());
+            }
+            return true;
+        });
         requirePreference(RecordingFiles.PREF_GAME_SOUND)
                 .setVisible(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
         askForAudioOnEnable(RecordingFiles.PREF_GAME_SOUND);
