@@ -50,6 +50,8 @@
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/mineButton_import_control"
+        app:icon="@drawable/ic_upload_file"
+        app:iconGravity="textStart"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="15dp"

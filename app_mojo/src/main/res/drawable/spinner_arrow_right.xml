@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "keyboard_arrow_right" (fill 1, weight 700, grade 200, 48px), Apache 2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24"
+    android:viewportWidth="960"
+    android:viewportHeight="960"
     android:tint="?attr/colorOnSurfaceVariant">
     <path
         android:fillColor="@android:color/white"
-        android:pathData="M8.59,16.59L13.17,12 8.59,7.41 10,6l6,6 -6,6z" />
+        android:pathData="M508,479L343,313Q329,300 329.5,281.5Q330,263 344,249Q356,236 375.5,236Q395,236 408,249L605,446Q611,452 615.5,461Q620,470 620,479Q620,488 615.5,497Q611,506 605,512L407,710Q394,723 375,722.5Q356,722 344,709Q330,695 330,676Q330,657 344,644L508,479Z" />
 </vector>

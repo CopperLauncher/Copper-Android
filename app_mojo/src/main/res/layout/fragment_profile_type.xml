@@ -42,6 +42,8 @@
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/vanilla_profile"
+        app:icon="@drawable/ic_add_box"
+        app:iconGravity="textStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/padding_large"
@@ -51,6 +53,8 @@
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/optifine_profile"
+        app:icon="@drawable/ic_speed"
+        app:iconGravity="textStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/padding_large"
@@ -84,6 +88,8 @@
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/modded_profile_loader"
+        app:icon="@drawable/ic_build"
+        app:iconGravity="textStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/padding_large"
@@ -92,6 +98,8 @@
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/modded_profile_modpack"
+        app:icon="@drawable/ic_inventory_2"
+        app:iconGravity="textStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/padding_large"

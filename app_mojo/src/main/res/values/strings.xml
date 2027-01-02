@@ -1092,4 +1092,59 @@
     <string name="cursor_hotspot_x">Horizontal position</string>
     <string name="cursor_hotspot_y">Vertical position</string>
     <string name="cursor_image_failed">Could not load that image</string>
+    <string name="preference_recorder_title">Screen recorder</string>
+    <string name="preference_recorder_description">Record your gameplay and manage the videos</string>
+    <string name="recorder_resolution">Recording resolution</string>
+    <string name="recorder_microphone">Record microphone</string>
+    <string name="recorder_microphone_description">Adds your microphone to the video</string>
+    <string name="recorder_game_sound">Record game sound</string>
+    <string name="recorder_game_sound_description">Android asks for screen capture permission when you start recording</string>
+    <string name="recorder_notification">Recording the game</string>
+    <string name="recorder_permission_needed">Permission is needed to record game sound</string>
+    <string name="recorder_auto_save">Always save to gallery</string>
+    <string name="recorder_auto_save_description">Copy every new recording to Movies/Copper</string>
+    <string name="recorder_recordings">Recordings</string>
+    <string name="recorder_recordings_description">Play, share or delete saved videos</string>
+    <string name="recorder_no_recordings">No recordings yet. Start one from the in-game menu.</string>
+    <string name="recorder_play">Play</string>
+    <string name="recorder_share">Share</string>
+    <string name="recorder_save_gallery">Save to gallery</string>
+    <string name="recorder_saved_gallery">Saved to Movies/Copper</string>
+    <string name="recorder_save_failed">Could not save to the gallery</string>
+    <string name="game_menu_start_recording">Start recording</string>
+    <string name="game_menu_stop_recording">Stop recording (%1$s)</string>
+    <string name="recorder_started">Recording started</string>
+    <string name="recorder_saved">Recording saved</string>
+    <string name="recorder_failed">Could not record</string>
+    <string name="preference_about_title">About</string>
+    <string name="preference_about_description">Version, links and device info</string>
+    <string name="about_category_app">Application</string>
+    <string name="about_app_name">App name</string>
+    <string name="about_version">Version</string>
+    <string name="about_build_type">Build type</string>
+    <string name="about_version_code">Version code</string>
+    <string name="about_package">Package name</string>
+    <string name="about_debug_warning">This is a debug build, performance may be lower.</string>
+    <string name="about_category_links">Information</string>
+    <string name="about_readme">About this launcher</string>
+    <string name="about_readme_description">Read about Copper on GitHub</string>
+    <string name="about_website">Website</string>
+    <string name="about_website_description">Visit the Copper website</string>
+    <string name="about_discord">Discord</string>
+    <string name="about_discord_description">Join the Copper community</string>
+    <string name="about_category_device">Device info</string>
+    <string name="about_architecture">Architecture</string>
+    <string name="about_device_model">Device model</string>
+    <string name="about_android_version">Android version</string>
+    <string name="about_android_value">Android %1$s (API %2$d)</string>
+    <string-array name="recorder_resolution_names" translatable="false">
+        <item>100%</item>
+        <item>75%</item>
+        <item>50%</item>
+    </string-array>
+    <string-array name="recorder_resolution_values" translatable="false">
+        <item>100</item>
+        <item>75</item>
+        <item>50</item>
+    </string-array>
 </resources>

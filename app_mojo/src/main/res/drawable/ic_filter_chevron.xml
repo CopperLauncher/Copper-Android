@@ -1,10 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "keyboard_arrow_down" (fill 1, weight 700, grade 200, 48px), Apache 2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <!-- Pixel-art down chevron for the filter cards -->
-  <path
-      android:fillColor="?attr/colorOnSurface"
-      android:pathData="M2,8 h4 v2 h-4 z M18,8 h4 v2 h-4 z M4,10 h4 v2 h-4 z M16,10 h4 v2 h-4 z M6,12 h4 v2 h-4 z M14,12 h4 v2 h-4 z M8,14 h8 v2 h-8 z M10,16 h4 v2 h-4 z"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path
+        android:fillColor="?attr/colorOnSurface"
+        android:pathData="M480.44,619Q471,619 461.9,614.95Q452.8,610.91 447,604L250,408Q237,395.2 237.5,376.1Q238,357 251.5,343Q265,330 284,330Q303,330 316,343L480,508L644,343Q658.04,330 676.52,330.5Q695,331 708.5,344Q722,358 722,377.1Q722,396.2 708,409L513,604Q507.17,610.91 498.03,614.95Q488.89,619 480.44,619Z" />
 </vector>

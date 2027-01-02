@@ -5,18 +5,21 @@
     <PreferenceCategory android:title="@string/preference_category_experimental_settings">
 
         <SwitchPreferenceCompat
+            android:icon="@drawable/ic_mg_source"
             android:widgetLayout="@layout/preference_widget_material_switch"
             android:key="dump_shaders"
             android:title="@string/preference_shader_dump_title"
             android:summary="@string/preference_shader_dump_description"
             />
         <SwitchPreferenceCompat
+            android:icon="@drawable/ic_ram"
             android:widgetLayout="@layout/preference_widget_material_switch"
             android:defaultValue="false"
             android:key="bigCoreAffinity"
             android:title="@string/preference_force_big_core_title"
             android:summary="@string/preference_force_big_core_desc" />
         <SwitchPreferenceCompat
+            android:icon="@drawable/ic_storage"
             android:widgetLayout="@layout/preference_widget_material_switch"
             android:defaultValue="false"
             android:key="freedrenoSysmem"
@@ -27,29 +30,33 @@
             android:widgetLayout="@layout/preference_widget_material_switch"
             android:defaultValue="false"
             android:key="alsoftForceOpenSL"
-            android:icon="@drawable/ic_px_dynamic"
+            android:icon="@drawable/ic_dynamic"
             android:title="@string/preference_alsoft_opensl_title"
             android:summary="@string/preference_alsoft_opensl_summary"
             />
         <SwitchPreferenceCompat
+            android:icon="@drawable/ic_block"
             android:widgetLayout="@layout/preference_widget_material_switch"
             android:key="disableCurseforgeApi"
             android:defaultValue="false"
             android:title="@string/preference_disable_curseforge_title"
             android:summary="@string/preference_disable_curseforge_desc" />
         <EditTextPreference
+            android:icon="@drawable/ic_key"
             android:key="curseforgeApiKeyOverride"
             android:title="@string/preference_curseforge_api_key_title"
             android:summary="@string/preference_curseforge_api_key_desc"
             android:dialogTitle="@string/preference_curseforge_api_key_title"
             android:dialogMessage="@string/preference_curseforge_api_key_desc" />
         <SwitchPreferenceCompat
+            android:icon="@drawable/ic_system_update"
             android:widgetLayout="@layout/preference_widget_material_switch"
             android:defaultValue="false"
             android:key="githubUpdates"
             android:title="@string/preference_github_updates_title"
             android:summary="@string/preference_github_updates_description" />
         <SwitchPreferenceCompat
+            android:icon="@drawable/ic_grid_view"
             android:widgetLayout="@layout/preference_widget_material_switch"
             android:defaultValue="false"
             android:key="ubwcWorkaround"

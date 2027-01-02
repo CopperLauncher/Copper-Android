@@ -268,7 +268,7 @@ public class LauncherActivity extends BaseActivity {
         Fragment current = getSupportFragmentManager().findFragmentById(R.id.container_fragment);
         boolean atHome = current instanceof MainMenuFragment && !((MainMenuFragment) current).isRightPaneActive();
         mSettingsButton.setImageDrawable(ContextCompat.getDrawable(this,
-                atHome ? R.drawable.ic_px_sliders : R.drawable.ic_px_home));
+                atHome ? R.drawable.ic_sliders : R.drawable.ic_home));
         // The wallpaper is behind every screen
         if(mWallpaper != null) mWallpaper.setActive(true);
         refreshWallpaperFocus();

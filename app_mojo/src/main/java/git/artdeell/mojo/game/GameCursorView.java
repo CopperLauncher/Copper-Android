@@ -45,6 +45,11 @@ public class GameCursorView extends View implements PlatformCursorImplementor {
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
+        drawCursor(canvas);
+    }
+
+    /** Draws the cursor in the coordinates of the game view, also used by the screen recorder */
+    public void drawCursor(@NonNull Canvas canvas) {
         if (noDraw) return;
         // Scale coordinates back to the full unresized screen size
         int dx = (int) (Platform.cursorX * ((GameView)getParent()).cursorRatioX);

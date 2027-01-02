@@ -1,10 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "download" (fill 1, weight 700, grade 200, 48px), Apache 2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <!-- Pixel-art download arrow with a tray, used for download counts -->
-  <path
-      android:fillColor="?attr/colorOnSurface"
-      android:pathData="M10,2 h4 v2 h-4 z M10,4 h4 v2 h-4 z M10,6 h4 v2 h-4 z M10,8 h4 v2 h-4 z M4,10 h4 v2 h-4 z M10,10 h4 v2 h-4 z M16,10 h4 v2 h-4 z M6,12 h12 v2 h-12 z M8,14 h8 v2 h-8 z M10,16 h4 v2 h-4 z M2,18 h2 v2 h-2 z M20,18 h2 v2 h-2 z M2,20 h20 v2 h-20 z"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path
+        android:fillColor="?attr/colorOnSurface"
+        android:pathData="M480.26,618Q471.86,618 462.41,614.23Q452.96,610.45 447,604L288,444Q274,431.64 274.29,412.79Q274.58,393.95 288.61,380.43Q301.4,366.85 321,367.42Q340.6,368 354,381L435,462L435,184Q435,164.35 447.86,151.17Q460.72,138 480.36,138Q500,138 513,151.17Q526,164.35 526,184L526,462L608,381Q620.67,368 638.75,367.34Q656.83,366.69 671.16,379.92Q684,393 684,412.32Q684,431.64 671,446L513,604Q507.19,610.45 497.78,614.23Q488.37,618 480.26,618ZM230,821Q192.82,821 165.91,794.09Q139,767.18 139,730L139,632Q139,613.62 151.86,600.31Q164.72,587 184.36,587Q204,587 217,600.31Q230,613.62 230,632L230,730Q230,730 230,730Q230,730 230,730L730,730Q730,730 730,730Q730,730 730,730L730,632Q730,613.62 743.56,600.31Q757.12,587 775.77,587Q795.82,587 808.91,600.31Q822,613.62 822,632L822,730Q822,767.18 794.79,794.09Q767.59,821 730,821L230,821Z" />
 </vector>

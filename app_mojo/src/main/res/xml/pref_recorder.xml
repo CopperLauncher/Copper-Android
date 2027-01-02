@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <git.artdeell.mojo.prefs.BackButtonPreference />
+
+    <PreferenceCategory android:title="@string/preference_recorder_title">
+        <ListPreference
+            android:key="recorderResolution"
+            android:title="@string/recorder_resolution"
+            android:summary="%s"
+            android:defaultValue="100"
+            android:entries="@array/recorder_resolution_names"
+            android:entryValues="@array/recorder_resolution_values"
+            android:icon="@drawable/ic_hd" />
+
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preference_widget_material_switch"
+            android:key="recorderGameSound"
+            android:title="@string/recorder_game_sound"
+            android:summary="@string/recorder_game_sound_description"
+            android:defaultValue="false"
+            android:icon="@drawable/ic_volume_up" />
+
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preference_widget_material_switch"
+            android:key="recorderMicrophone"
+            android:title="@string/recorder_microphone"
+            android:summary="@string/recorder_microphone_description"
+            android:defaultValue="false"
+            android:icon="@drawable/ic_mic" />
+
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preference_widget_material_switch"
+            android:key="recorderAutoSave"
+            android:title="@string/recorder_auto_save"
+            android:summary="@string/recorder_auto_save_description"
+            android:defaultValue="false"
+            android:icon="@drawable/ic_pref_save" />
+
+        <Preference
+            android:key="recorderList"
+            android:title="@string/recorder_recordings"
+            android:summary="@string/recorder_recordings_description"
+            android:fragment="git.artdeell.mojo.prefs.screens.LauncherPreferenceRecordingsFragment"
+            android:icon="@drawable/ic_pref_video_library" />
+    </PreferenceCategory>
+</PreferenceScreen>

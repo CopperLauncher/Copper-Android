@@ -151,6 +151,8 @@
 
         <Button
             android:id="@+id/fabric_installer_retry_button"
+        app:icon="@drawable/ic_refresh"
+        app:iconGravity="textStart"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/global_retry" />
@@ -158,6 +160,8 @@
 
     <com.kdt.mcgui.MineButton
         android:id="@+id/fabric_installer_start_button"
+        app:icon="@drawable/ic_download"
+        app:iconGravity="textStart"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/padding_heavy"

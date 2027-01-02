@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -47,6 +48,8 @@
 
             <com.kdt.mcgui.MineButton
                 android:id="@+id/content_picker_mods"
+        app:icon="@drawable/ic_menu_install_jar"
+        app:iconGravity="textStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/padding_large"
@@ -54,6 +57,8 @@
 
             <com.kdt.mcgui.MineButton
                 android:id="@+id/content_picker_resourcepacks"
+        app:icon="@drawable/ic_setting_video"
+        app:iconGravity="textStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/padding_large"
@@ -61,6 +66,8 @@
 
             <com.kdt.mcgui.MineButton
                 android:id="@+id/content_picker_shaderpacks"
+        app:icon="@drawable/ic_shader"
+        app:iconGravity="textStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/padding_large"
@@ -68,6 +75,8 @@
 
             <com.kdt.mcgui.MineButton
                 android:id="@+id/content_picker_worlds"
+        app:icon="@drawable/ic_world"
+        app:iconGravity="textStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/padding_large"
@@ -75,6 +84,8 @@
 
             <com.kdt.mcgui.MineButton
                 android:id="@+id/content_picker_datapacks"
+        app:icon="@drawable/ic_datapack"
+        app:iconGravity="textStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/mcl_content_datapacks" />
@@ -82,6 +93,8 @@
             <!-- Manage Content only, screenshots can't be browsed -->
             <com.kdt.mcgui.MineButton
                 android:id="@+id/content_picker_screenshots"
+        app:icon="@drawable/ic_screenshot"
+        app:iconGravity="textStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/padding_large"

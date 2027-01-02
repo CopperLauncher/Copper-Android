@@ -49,6 +49,8 @@
 
     <com.kdt.mcgui.MineButton
         android:id="@+id/login_button"
+        app:icon="@drawable/ic_login"
+        app:iconGravity="textStart"
         android:layout_width="0dp"
         android:layout_height="@dimen/_42sdp"
         android:layout_marginHorizontal="@dimen/_25sdp"

@@ -46,6 +46,8 @@
         android:orientation="horizontal">
         <Button
             android:id="@+id/side_dialog_start_button"
+        app:icon="@drawable/ic_close"
+        app:iconGravity="textStart"
             style="@style/Widget.AppCompat.Button.Borderless"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -58,6 +60,8 @@
 
         <Button
             android:id="@+id/side_dialog_end_button"
+        app:icon="@drawable/ic_check"
+        app:iconGravity="textStart"
             style="@style/Widget.AppCompat.Button.Borderless"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

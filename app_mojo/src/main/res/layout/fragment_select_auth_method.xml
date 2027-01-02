@@ -17,6 +17,8 @@
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/button_microsoft_authentication"
+        app:icon="@drawable/ic_account_circle"
+        app:iconGravity="textStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/auth_select_microsoft"
@@ -28,6 +30,8 @@
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/button_elyby_authentication"
+        app:icon="@drawable/ic_account_circle"
+        app:iconGravity="textStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/auth_select_elyby"
@@ -38,6 +42,8 @@
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/button_local_authentication"
+        app:icon="@drawable/ic_mg_author"
+        app:iconGravity="textStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/auth_select_local"

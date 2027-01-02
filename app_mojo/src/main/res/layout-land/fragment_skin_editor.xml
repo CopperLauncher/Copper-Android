@@ -46,6 +46,10 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/skin_tab_skins"
+        app:icon="@drawable/ic_apparel"
+        app:iconGravity="textStart"
+        app:iconSize="18dp"
+        app:iconPadding="4dp"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -54,6 +58,10 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/skin_tab_capes"
+        app:icon="@drawable/ic_styler"
+        app:iconGravity="textStart"
+        app:iconSize="18dp"
+        app:iconPadding="4dp"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

@@ -554,6 +554,9 @@ public final class Tools {
     }
 
     public static void fullyExit() {
+        if (git.artdeell.mojo.recorder.GameRecorder.isSupported()) {
+            git.artdeell.mojo.recorder.GameRecorder.stop(true);
+        }
         android.os.Process.killProcess(android.os.Process.myPid());
     }
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "change_history" (fill 1, weight 700, grade 200, 48px), Apache 2.0 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path
+        android:fillColor="?attr/colorOnSurface"
+        android:pathData="M123,821Q96,821 83.5,797.5Q71,774 85,751L444,180Q456,158 481,158Q506,158 519,180L876,751Q888,774 876,797.5Q864,821 837,821L123,821Z" />
+</vector>

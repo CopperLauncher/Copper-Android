@@ -4,6 +4,7 @@ import android.content.res.ColorStateList;
 
 import androidx.annotation.NonNull;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 import com.kdt.mcgui.MineButton;
 
@@ -35,24 +36,29 @@ public final class InstallButtonStyle {
         int label;
         int background;
         int foreground;
+        int icon;
         switch (state) {
             case INSTALLED:
                 label = R.string.mod_install_installed;
+                icon = R.drawable.ic_check;
                 background = com.google.android.material.R.attr.colorSurfaceContainerHighest;
                 foreground = com.google.android.material.R.attr.colorOnSurfaceVariant;
                 break;
             case DOWNGRADE:
                 label = R.string.mod_install_downgrade;
+                icon = R.drawable.ic_sort_desc;
                 background = com.google.android.material.R.attr.colorSecondaryContainer;
                 foreground = com.google.android.material.R.attr.colorOnSecondaryContainer;
                 break;
             case UPDATE:
                 label = R.string.mod_install_update;
+                icon = R.drawable.ic_upgrade;
                 background = com.google.android.material.R.attr.colorPrimary;
                 foreground = com.google.android.material.R.attr.colorOnPrimary;
                 break;
             default:
                 label = R.string.generic_install;
+                icon = R.drawable.ic_download;
                 background = com.google.android.material.R.attr.colorPrimary;
                 foreground = com.google.android.material.R.attr.colorOnPrimary;
                 break;
@@ -60,5 +66,8 @@ public final class InstallButtonStyle {
         button.setText(label);
         button.setBackgroundTintList(ColorStateList.valueOf(MaterialColors.getColor(button, background)));
         button.setTextColor(MaterialColors.getColor(button, foreground));
+        button.setIconResource(icon);
+        button.setIconTint(button.getTextColors());
+        button.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
     }
 }

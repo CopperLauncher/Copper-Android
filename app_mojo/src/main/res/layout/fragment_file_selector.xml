@@ -18,6 +18,8 @@
 
     <com.kdt.mcgui.MineButton
         android:id="@+id/file_selector_select_folder"
+        app:icon="@drawable/ic_check"
+        app:iconGravity="textStart"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginVertical="@dimen/_16sdp"
@@ -32,6 +34,8 @@
 
     <com.kdt.mcgui.MineButton
         android:id="@+id/file_selector_create_folder"
+        app:icon="@drawable/ic_folder_add"
+        app:iconGravity="textStart"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginVertical="@dimen/_16sdp"

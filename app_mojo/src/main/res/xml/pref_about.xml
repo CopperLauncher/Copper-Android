@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <git.artdeell.mojo.prefs.BackButtonPreference />
+
+    <PreferenceCategory android:title="@string/about_category_app">
+        <Preference
+            android:key="about_name"
+            android:title="@string/about_app_name"
+            android:selectable="false"
+            android:summary="@string/app_short_name"
+            android:icon="@drawable/ic_pref_info" />
+
+        <Preference
+            android:key="about_version"
+            android:title="@string/about_version"
+            android:selectable="false"
+            android:icon="@drawable/ic_mg_release" />
+
+        <Preference
+            android:key="about_build"
+            android:title="@string/about_build_type"
+            android:selectable="false"
+            android:icon="@drawable/ic_experiment" />
+
+        <Preference
+            android:key="about_code"
+            android:title="@string/about_version_code"
+            android:selectable="false"
+            android:icon="@drawable/ic_mg_version" />
+
+        <Preference
+            android:key="about_package"
+            android:title="@string/about_package"
+            android:selectable="false"
+            android:icon="@drawable/ic_android" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/about_category_links">
+        <Preference
+            android:key="about_readme"
+            android:title="@string/about_readme"
+            android:summary="@string/about_readme_description"
+            android:icon="@drawable/ic_nav_description" />
+
+        <Preference
+            android:key="about_website"
+            android:title="@string/about_website"
+            android:summary="@string/about_website_description"
+            android:icon="@drawable/ic_language" />
+
+        <Preference
+            android:key="about_discord"
+            android:title="@string/about_discord"
+            android:summary="@string/about_discord_description"
+            android:icon="@drawable/ic_discord" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/about_category_device">
+        <Preference
+            android:key="about_arch"
+            android:title="@string/about_architecture"
+            android:selectable="false"
+            android:icon="@drawable/ic_ram" />
+
+        <Preference
+            android:key="about_model"
+            android:title="@string/about_device_model"
+            android:selectable="false"
+            android:icon="@drawable/ic_phone" />
+
+        <Preference
+            android:key="about_android"
+            android:title="@string/about_android_version"
+            android:selectable="false"
+            android:icon="@drawable/ic_android" />
+    </PreferenceCategory>
+</PreferenceScreen>

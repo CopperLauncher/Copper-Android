@@ -1,10 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "close" (fill 1, weight 700, grade 200, 48px), Apache 2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <!-- Pixel-art close (X) icon -->
-  <path
-      android:fillColor="?attr/colorOnSurface"
-      android:pathData="M3,3 h4.5 v1.5 h-4.5 z M16.5,3 h4.5 v1.5 h-4.5 z M3,4.5 h6 v1.5 h-6 z M15,4.5 h6 v1.5 h-6 z M3,6 h7.5 v1.5 h-7.5 z M13.5,6 h7.5 v1.5 h-7.5 z M4.5,7.5 h15 v1.5 h-15 z M6,9 h12 v1.5 h-12 z M7.5,10.5 h9 v1.5 h-9 z M7.5,12 h9 v1.5 h-9 z M6,13.5 h12 v1.5 h-12 z M4.5,15 h15 v1.5 h-15 z M3,16.5 h7.5 v1.5 h-7.5 z M13.5,16.5 h7.5 v1.5 h-7.5 z M3,18 h6 v1.5 h-6 z M15,18 h6 v1.5 h-6 z M3,19.5 h4.5 v1.5 h-4.5 z M16.5,19.5 h4.5 v1.5 h-4.5 z"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path
+        android:fillColor="?attr/colorOnSurface"
+        android:pathData="M480,544L281,742Q268,755 249,755.5Q230,756 218,742Q204,729 204,710.5Q204,692 218,678L417,480L218,281Q204,268 204,249.5Q204,231 218,217Q230,204 249,204.5Q268,205 281,218L480,416L679,218Q692,205 711,204.5Q730,204 742,217Q756,231 756,249.5Q756,268 743,281L544,480L743,678Q756,692 756,710.5Q756,729 742,742Q730,756 711,755.5Q692,755 679,742L480,544Z" />
 </vector>

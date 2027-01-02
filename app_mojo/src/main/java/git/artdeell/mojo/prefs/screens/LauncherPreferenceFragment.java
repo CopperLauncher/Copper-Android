@@ -24,6 +24,7 @@ import git.artdeell.mojo.LauncherActivity;
 import git.artdeell.mojo.R;
 import git.artdeell.mojo.prefs.LauncherPreferences;
 import git.artdeell.mojo.prefs.PreferenceCardDecoration;
+import git.artdeell.mojo.recorder.GameRecorder;
 import git.artdeell.mojo.utils.ThemeManager;
 
 /**
@@ -72,6 +73,8 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
         // The right pane of the two-pane settings has its own back button
         if(isSettingsListPane()) removeBackButton();
         setupNotificationRequestPreference();
+        // Recording needs Android 7
+        requirePreference("recorder_screen_setting").setVisible(GameRecorder.isSupported());
     }
 
     /** @return whether this is the list of categories inside the left pane of the two-pane settings */

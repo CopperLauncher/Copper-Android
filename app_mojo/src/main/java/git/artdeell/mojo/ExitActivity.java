@@ -48,6 +48,9 @@ public class ExitActivity extends AppCompatActivity {
 
     @SuppressWarnings("unused") //used by native jre_launcher_new
     public static void showExitMessage(Context ctx, int code, boolean isSignal) {
+        if (git.artdeell.mojo.recorder.GameRecorder.isSupported()) {
+            git.artdeell.mojo.recorder.GameRecorder.stop(true);
+        }
         if((!isSignal && code == 0)) {
             if(ctx != null) Tools.restartLauncherActivity(ctx);
             System.exit(0);

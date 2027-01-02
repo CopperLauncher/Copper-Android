@@ -199,7 +199,7 @@ public class ManageWorldsFragment extends Fragment {
             String size = Formatter.formatShortFileSize(holder.itemView.getContext(), entry.size);
             holder.info.setText(getString(R.string.world_info, size, played));
             if (entry.icon != null) holder.icon.setImageBitmap(entry.icon);
-            else holder.icon.setImageResource(R.drawable.ic_px_world);
+            else holder.icon.setImageResource(R.drawable.ic_world);
             holder.datapacks.setOnClickListener(v -> openDatapacks(entry));
             holder.export.setOnClickListener(v -> exportWorld(entry));
             holder.delete.setOnClickListener(v -> confirmDelete(entry));

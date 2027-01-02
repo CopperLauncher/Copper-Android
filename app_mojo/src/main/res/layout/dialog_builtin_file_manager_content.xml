@@ -48,7 +48,7 @@
             android:minWidth="0dp"
             android:minHeight="0dp"
             android:padding="0dp"
-            app:icon="@drawable/ic_px_arrow_up"
+            app:icon="@drawable/ic_arrow_up"
             app:iconGravity="textStart"
             app:iconPadding="0dp"
             app:iconSize="20dp" />
@@ -83,7 +83,7 @@
             android:minWidth="0dp"
             android:minHeight="0dp"
             android:padding="0dp"
-            app:icon="@drawable/ic_px_refresh"
+            app:icon="@drawable/ic_refresh"
             app:iconGravity="textStart"
             app:iconPadding="0dp"
             app:iconSize="20dp" />
@@ -112,7 +112,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_px_search"
+                android:src="@drawable/ic_search"
                 android:tint="?attr/colorOnSurfaceVariant" />
 
             <EditText
@@ -161,7 +161,7 @@
                     android:paddingEnd="14dp"
                     android:text="@string/file_manager_sort_name"
                     android:textSize="13sp"
-                    app:icon="@drawable/ic_px_sort_asc"
+                    app:icon="@drawable/ic_sort_asc"
                     app:iconGravity="textStart"
                     app:iconPadding="6dp"
                     app:iconSize="16dp" />
@@ -180,7 +180,7 @@
                     android:minWidth="0dp"
                     android:minHeight="0dp"
                     android:padding="0dp"
-                    app:icon="@drawable/ic_px_eye_off"
+                    app:icon="@drawable/ic_eye_off"
                     app:iconGravity="textStart"
                     app:iconPadding="0dp"
                     app:iconSize="20dp" />
@@ -199,7 +199,7 @@
                     android:minWidth="0dp"
                     android:minHeight="0dp"
                     android:padding="0dp"
-                    app:icon="@drawable/ic_px_folder_add"
+                    app:icon="@drawable/ic_folder_add"
                     app:iconGravity="textStart"
                     app:iconPadding="0dp"
                     app:iconSize="20dp" />
@@ -219,7 +219,7 @@
                     android:minHeight="0dp"
                     android:padding="0dp"
                     android:visibility="gone"
-                    app:icon="@drawable/ic_px_external"
+                    app:icon="@drawable/ic_external"
                     app:iconGravity="textStart"
                     app:iconPadding="0dp"
                     app:iconSize="20dp" />
@@ -239,7 +239,7 @@
                     android:minHeight="0dp"
                     android:padding="0dp"
                     android:visibility="gone"
-                    app:icon="@drawable/ic_px_filter"
+                    app:icon="@drawable/ic_filter"
                     app:iconGravity="textStart"
                     app:iconPadding="0dp"
                     app:iconSize="20dp" />
@@ -258,7 +258,7 @@
                     android:minWidth="0dp"
                     android:minHeight="0dp"
                     android:padding="0dp"
-                    app:icon="@drawable/ic_px_select_all"
+                    app:icon="@drawable/ic_select_all"
                     app:iconGravity="textStart"
                     app:iconPadding="0dp"
                     app:iconSize="20dp" />

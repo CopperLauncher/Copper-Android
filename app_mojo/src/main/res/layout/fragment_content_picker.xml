@@ -77,21 +77,21 @@
         android:id="@+id/content_picker_shaderpacks"
         style="@style/LauncherMenuButton.Universal"
         android:layout_width="match_parent"
-        android:drawableStart="@drawable/ic_px_shader"
+        android:drawableStart="@drawable/ic_shader"
         android:text="@string/mcl_content_shaderpacks" />
 
     <com.kdt.mcgui.LauncherMenuButton
         android:id="@+id/content_picker_worlds"
         style="@style/LauncherMenuButton.Universal"
         android:layout_width="match_parent"
-        android:drawableStart="@drawable/ic_px_world"
+        android:drawableStart="@drawable/ic_world"
         android:text="@string/mcl_content_worlds" />
 
     <com.kdt.mcgui.LauncherMenuButton
         android:id="@+id/content_picker_datapacks"
         style="@style/LauncherMenuButton.Universal"
         android:layout_width="match_parent"
-        android:drawableStart="@drawable/ic_px_datapack"
+        android:drawableStart="@drawable/ic_datapack"
         android:text="@string/mcl_content_datapacks" />
 
     <!-- Manage Content only, screenshots can't be browsed -->
@@ -99,7 +99,7 @@
         android:id="@+id/content_picker_screenshots"
         style="@style/LauncherMenuButton.Universal"
         android:layout_width="match_parent"
-        android:drawableStart="@drawable/ic_px_screenshot"
+        android:drawableStart="@drawable/ic_screenshot"
         android:text="@string/mcl_content_screenshots"
         android:visibility="gone" />
 

@@ -137,10 +137,12 @@ public class ManageScreenshotsFragment extends Fragment {
         MaterialButton share = new MaterialButton(requireContext(), null,
                 com.google.android.material.R.attr.materialButtonOutlinedStyle);
         share.setText(R.string.screenshot_share);
+        share.setIconResource(R.drawable.ic_share);
         share.setOnClickListener(v -> Tools.openPath(requireContext(), file, true));
         MaterialButton delete = new MaterialButton(requireContext(), null,
                 com.google.android.material.R.attr.materialButtonOutlinedStyle);
         delete.setText(R.string.delete);
+        delete.setIconResource(R.drawable.ic_trash);
         delete.setOnClickListener(v -> confirmDelete(file, dialog));
         int margin = (int) (8 * getResources().getDisplayMetrics().density);
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(

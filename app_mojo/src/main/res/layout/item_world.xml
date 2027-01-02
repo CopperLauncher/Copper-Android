@@ -15,7 +15,7 @@
         android:layout_margin="@dimen/padding_moderate"
         android:contentDescription="@null"
         android:scaleType="fitCenter"
-        android:src="@drawable/ic_px_world" />
+        android:src="@drawable/ic_world" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -50,7 +50,7 @@
         android:contentDescription="@string/world_datapacks"
         android:padding="@dimen/padding_small"
         android:scaleType="fitCenter"
-        android:src="@drawable/ic_px_datapack" />
+        android:src="@drawable/ic_datapack" />
 
     <ImageButton
         android:id="@+id/world_export"
@@ -60,7 +60,7 @@
         android:contentDescription="@string/world_export"
         android:padding="@dimen/padding_small"
         android:scaleType="fitCenter"
-        android:src="@drawable/ic_px_sharelog" />
+        android:src="@drawable/ic_sharelog" />
 
     <ImageButton
         android:id="@+id/world_delete"
@@ -71,5 +71,5 @@
         android:contentDescription="@string/delete"
         android:padding="@dimen/padding_small"
         android:scaleType="fitCenter"
-        android:src="@drawable/ic_px_trash" />
+        android:src="@drawable/ic_trash" />
 </LinearLayout>

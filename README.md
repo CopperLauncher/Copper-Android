@@ -106,5 +106,4 @@ Any code change to this repository should be submitted as a pull request. The de
 - Thanks to [Mineskin](https://mineskin.eu/) for providing Minecraft avatars.
 
 ## Special thanks
-- Thanks to [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher/) for the android icons, Made by [Yarpopcat08](https://github.com/Yarpopcat08).
 - Thanks to [whynelo](https://github.com/whynelo) for the new copper icons.

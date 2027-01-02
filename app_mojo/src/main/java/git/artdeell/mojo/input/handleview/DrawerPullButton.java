@@ -48,7 +48,7 @@ public class DrawerPullButton extends View {
         mTextPaint.setAlpha(230);
         mTextPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         mTextPaint.setTextSize(getResources().getDisplayMetrics().density * 14);
-        Drawable icon = ContextCompat.getDrawable(getContext(), R.drawable.ic_px_sliders);
+        Drawable icon = ContextCompat.getDrawable(getContext(), R.drawable.ic_sliders);
         if (icon != null) {
             mIcon = DrawableCompat.wrap(icon.mutate());
             DrawableCompat.setTint(mIcon, Color.WHITE);

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -42,6 +43,8 @@
                 android:textOff="@string/cropper_lock_vertical"/>
             <Button
                 android:id="@+id/crop_dialog_reset"
+        app:icon="@drawable/ic_mg_reset"
+        app:iconGravity="textStart"
                 android:layout_weight="1"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"

@@ -165,8 +165,8 @@ final class HomeTileView extends ViewGroup {
         mTitle = newText(13, true);
         mSubtitle = newText(11, false);
         mSubtitle.setTextColor(ThemeColors.get(this, com.google.android.material.R.attr.colorOnSurfaceVariant));
-        mEditButton = newIconButton(R.drawable.ic_px_edit, R.string.home_instance_edit);
-        mPlayButton = newIconButton(R.drawable.ic_px_play, R.string.main_play);
+        mEditButton = newIconButton(R.drawable.ic_edit, R.string.home_instance_edit);
+        mPlayButton = newIconButton(R.drawable.ic_play, R.string.main_play);
         mEditButton.setOnClickListener(v -> mCallbacks.onEdit(tile));
         mPlayButton.setOnClickListener(v -> mCallbacks.onPlay(tile));
         addView(mIcon);
@@ -480,7 +480,7 @@ final class HomeTileView extends ViewGroup {
         int primary = ThemeColors.primary(getContext());
         int onPrimary = ThemeColors.get(getContext(), com.google.android.material.R.attr.colorOnPrimary);
         if (mRemoveIcon == null) mRemoveIcon = tinted(R.drawable.ic_close, onPrimary);
-        if (mResizeIcon == null) mResizeIcon = tinted(R.drawable.ic_px_resize, onPrimary);
+        if (mResizeIcon == null) mResizeIcon = tinted(R.drawable.ic_resize, onPrimary);
 
         float stroke = dp(2);
         mRectF.set(stroke / 2, stroke / 2, getWidth() - stroke / 2, getHeight() - stroke / 2);

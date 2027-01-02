@@ -31,7 +31,7 @@
             android:minWidth="0dp"
             android:minHeight="0dp"
             android:padding="0dp"
-            app:icon="@drawable/ic_px_arrow_left"
+            app:icon="@drawable/ic_arrow_left"
             app:iconGravity="textStart"
             app:iconPadding="0dp"
             app:iconSize="20dp" />
@@ -97,7 +97,7 @@
             android:minHeight="0dp"
             android:padding="0dp"
             android:visibility="gone"
-            app:icon="@drawable/ic_px_filter"
+            app:icon="@drawable/ic_filter"
             app:iconGravity="textStart"
             app:iconPadding="0dp"
             app:iconSize="20dp" />

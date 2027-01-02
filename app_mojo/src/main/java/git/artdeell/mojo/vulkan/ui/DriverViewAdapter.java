@@ -99,7 +99,7 @@ public class DriverViewAdapter extends PackageAdapter<DriverViewAdapter.DriverVi
             mCurrentDriver = driver;
             mCurrentPosition = pos;
             updateButtonsVisibility();
-            mIcon.setImageResource(R.drawable.ic_px_volcano);
+            mIcon.setImageResource(R.drawable.ic_volcano);
             if(driver instanceof SystemDriver){
                 mNameTextView.setText(R.string.driver_system_name);
                 mExtraNameTextView.setText(R.string.driver_system_extra_name);

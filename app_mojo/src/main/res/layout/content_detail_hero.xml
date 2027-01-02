@@ -149,6 +149,8 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/content_detail_open_page"
+        app:icon="@drawable/ic_external"
+        app:iconGravity="textStart"
         style="@style/Widget.Copper.Button.TonalButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

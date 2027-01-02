@@ -35,7 +35,7 @@
             android:layout_gravity="top|start"
             android:background="@drawable/bg_avatar_badge"
             android:padding="@dimen/_2sdp"
-            android:src="@drawable/ic_px_edit"
+            android:src="@drawable/ic_edit"
             android:visibility="gone"
             tools:ignore="ContentDescription" />
 
@@ -71,7 +71,7 @@
         android:layout_width="@dimen/_52sdp"
         android:layout_height="match_parent"
         android:background="?attr/selectableItemBackground"
-        android:src="@drawable/ic_px_trash"
+        android:src="@drawable/ic_trash"
 
         android:padding="@dimen/padding_moderate"
         />

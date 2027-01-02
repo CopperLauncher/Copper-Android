@@ -1,10 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "favorite" (fill 1, weight 700, grade 200, 48px), Apache 2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <!-- Pixel-art heart, used for favorite / follower counts -->
-  <path
-      android:fillColor="?attr/colorOnSurface"
-      android:pathData="M4,4 h6 v2 h-6 z M14,4 h6 v2 h-6 z M2,6 h20 v2 h-20 z M2,8 h20 v2 h-20 z M2,10 h20 v2 h-20 z M4,12 h16 v2 h-16 z M6,14 h12 v2 h-12 z M8,16 h8 v2 h-8 z M10,18 h4 v2 h-4 z"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path
+        android:fillColor="?attr/colorOnSurface"
+        android:pathData="M479,839Q462,839 446,833.5Q430,828 417,815L365,766Q241,653 150,546Q59,439 59,318Q59,219 125,151.5Q191,84 289,84Q339,84 388,106Q437,128 479,180Q526,128 572,106Q618,84 669,84Q768,84 835,151.5Q902,219 902,318Q902,439 809,546.5Q716,654 594,767L542,815Q529,828 512.5,833.5Q496,839 479,839Z" />
 </vector>

@@ -360,10 +360,10 @@ public class FileDialogBridge {
         switch (iconType.toLowerCase()) {
             case "warning":
             case "error":
-                return R.drawable.ic_px_memory_warning;
+                return R.drawable.ic_memory_warning;
             case "question":
             case "info":
-                return R.drawable.ic_px_info;
+                return R.drawable.ic_info;
             default:
                 return 0;
         }

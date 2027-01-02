@@ -14,7 +14,7 @@ import com.google.android.material.color.MaterialColors;
 
 import git.artdeell.mojo.R;
 
-/** Rows of the in-game side menu: a tonal 12x12 icon next to the label, same look as the file manager rows. */
+/** Rows of the in-game side menu: a tonal icon next to the label, same look as the file manager rows. */
 public class GameMenuAdapter extends ArrayAdapter<String> {
     private final int[] mIcons;
 
@@ -34,7 +34,7 @@ public class GameMenuAdapter extends ArrayAdapter<String> {
             icon.setVisibility(View.GONE);
             return row;
         }
-        boolean destructive = res == R.drawable.ic_px_power;
+        boolean destructive = res == R.drawable.ic_power;
         icon.setVisibility(View.VISIBLE);
         icon.setImageResource(res);
         icon.setBackgroundTintList(ColorStateList.valueOf(MaterialColors.getColor(row,

@@ -48,6 +48,6 @@
         android:layout_height="48dp"
         android:contentDescription="@string/md_order_drag_handle"
         android:padding="12dp"
-        android:src="@drawable/ic_px_drag_handle"
+        android:src="@drawable/ic_drag_handle"
         app:tint="?attr/colorOnSurfaceVariant" />
 </LinearLayout>

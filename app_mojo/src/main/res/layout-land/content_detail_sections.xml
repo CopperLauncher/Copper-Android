@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The three scrolling sections of the detail screen, only one is visible at a time.
      Landscape variant: every section has a title, like the Versions pane. -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
@@ -128,6 +129,8 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/content_changelog_more"
+        app:icon="@drawable/ic_expand_more"
+        app:iconGravity="textStart"
             style="@style/Widget.Copper.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

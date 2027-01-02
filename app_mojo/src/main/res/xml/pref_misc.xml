@@ -8,7 +8,7 @@
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preference_widget_material_switch"
             android:defaultValue="true"
-            android:icon="@drawable/ic_px_hash"
+            android:icon="@drawable/ic_hash"
             android:key="checkGameFiles"
             android:summary="@string/preference_verify_game_files_description"
             android:title="@string/preference_verify_game_files_title" />
@@ -16,13 +16,13 @@
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preference_widget_material_switch"
             android:defaultValue="true"
-            android:icon="@drawable/ic_px_zap"
+            android:icon="@drawable/ic_zap"
             android:key="fastStartupCheck"
             android:summary="@string/preference_go_vroom_description"
             android:title="@string/preference_go_vroom_title" />
         <androidx.preference.ListPreference
             android:defaultValue="default"
-            android:icon="@drawable/ic_px_file_dl"
+            android:icon="@drawable/ic_file_dl"
             android:key="downloadSource"
             android:entries="@array/download_source_names"
             android:entryValues="@array/download_source_values"
@@ -32,7 +32,7 @@
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preference_widget_material_switch"
             android:defaultValue="true"
-            android:icon="@drawable/ic_px_verify_hash"
+            android:icon="@drawable/ic_verify_hash"
             android:key="verifyManifest"
             android:title="@string/preference_verify_manifest_title"
             android:summary="@string/preference_verify_manifest_description"/>
@@ -43,23 +43,26 @@
             android:summary="@string/preference_microphone_access_description" />
         <Preference
             android:key="runDataMigration"
-            android:icon="@drawable/ic_px_data_import"
+            android:icon="@drawable/ic_data_import"
             android:title="@string/preference_data_migration_title"
             android:summary="@string/preference_data_migration_summary" />
         <Preference
+            android:icon="@drawable/ic_mg_cache_clear"
             android:key="clearMetadataCache"
             android:title="@string/preference_metadata_clear"
             android:summary="@string/preference_metadata_clear_summary" />
         <git.artdeell.mojo.prefs.ClearPartfileCachePreference
+            android:icon="@drawable/ic_cleaning_services"
             android:title="@string/pref_clean_partfiles_title"/>
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preference_widget_material_switch"
             android:defaultValue="true"
-            android:icon="@drawable/ic_px_memory_warning"
+            android:icon="@drawable/ic_memory_warning"
             android:key="showMemoryWarning"
             android:title="@string/preference_show_memory_warning_title"
             android:summary="@string/preference_show_memory_warning_summary"/>
         <SwitchPreferenceCompat
+            android:icon="@drawable/ic_gpp_maybe"
             android:widgetLayout="@layout/preference_widget_material_switch"
             android:defaultValue="true"
             android:key="disableServerBlocklist"

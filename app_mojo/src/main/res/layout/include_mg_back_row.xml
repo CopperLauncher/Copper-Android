@@ -28,7 +28,7 @@
             android:contentDescription="@null"
             android:maxWidth="48dp"
             android:maxHeight="48dp"
-            android:src="@drawable/ic_px_arrow_left" />
+            android:src="@drawable/ic_arrow_left" />
     </LinearLayout>
 
     <TextView

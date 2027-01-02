@@ -118,6 +118,8 @@
     <!-- Only the standalone modpack search screen (SearchModFragment) shows this -->
     <com.kdt.mcgui.MineButton
         android:id="@+id/mineButton_import_local_modpack"
+        app:icon="@drawable/ic_upload_file"
+        app:iconGravity="textStart"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:enabled="false"

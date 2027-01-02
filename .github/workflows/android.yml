@@ -39,16 +39,6 @@ jobs:
           name: output-aar
           path: app_mojo/libs
 
-      - name: Get Mesa
-        uses: dawidd6/action-download-artifact@v6
-        continue-on-error: true
-        with:
-          repo: CopperLauncher/Mesa-AAR-Builder
-          workflow: build-aar.yml
-          workflow_conclusion: success
-          name: mesa.aar
-          path: app_mojo/libs
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.14.5"

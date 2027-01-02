@@ -96,6 +96,10 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/home_edit_add_left"
+        app:icon="@drawable/ic_add"
+        app:iconGravity="textStart"
+        app:iconSize="18dp"
+        app:iconPadding="4dp"
                 style="@style/Widget.Copper.Button.TextButton"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -109,6 +113,10 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/home_edit_add_right"
+        app:icon="@drawable/ic_add"
+        app:iconGravity="textStart"
+        app:iconSize="18dp"
+        app:iconPadding="4dp"
                 style="@style/Widget.Copper.Button.TextButton"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -122,6 +130,10 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/home_edit_more"
+        app:icon="@drawable/ic_more_horiz"
+        app:iconGravity="textStart"
+        app:iconSize="18dp"
+        app:iconPadding="4dp"
                 style="@style/Widget.Copper.Button.TextButton"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -135,6 +147,10 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/home_edit_done"
+        app:icon="@drawable/ic_check"
+        app:iconGravity="textStart"
+        app:iconSize="18dp"
+        app:iconPadding="4dp"
                 style="@style/Widget.Copper.Button.TonalButton"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -166,10 +182,12 @@
             android:layout_height="match_parent"
             android:layout_marginHorizontal="@dimen/_4sdp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_px_edit" />
+            android:src="@drawable/ic_edit" />
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/play_button"
+        app:icon="@drawable/ic_play"
+        app:iconGravity="textStart"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:minWidth="@dimen/_96sdp"

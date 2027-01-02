@@ -44,6 +44,17 @@ import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.kdt.LoggerView;
 
+import git.artdeell.mojo.recorder.GameRecorder;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.Nullable;
+import git.artdeell.mojo.recorder.RecorderService;
+import android.text.format.DateUtils;
+import java.util.Arrays;
 import git.artdeell.mojo.BaseActivity;
 import git.artdeell.mojo.CallbackBridge;
 import git.artdeell.mojo.game.renderer.GameRenderer;
@@ -259,10 +270,16 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
 
             // Menu
             mMenuLabels = getResources().getStringArray(R.array.menu_ingame);
+            final int recordEntry = mMenuLabels.length;
+            if (GameRecorder.isSupported()) {
+                mMenuLabels = Arrays.copyOf(mMenuLabels, recordEntry + 1);
+                mMenuLabels[recordEntry] = getString(R.string.game_menu_start_recording);
+            }
             gameActionArrayAdapter = new GameMenuAdapter(this, mMenuLabels,
-                    new int[]{R.drawable.ic_px_power, R.drawable.ic_px_console, R.drawable.ic_px_hash,
-                            R.drawable.ic_px_sliders, R.drawable.ic_px_gamepad, R.drawable.ic_px_folder,
-                            R.drawable.ic_px_search, R.drawable.ic_px_speed});
+                    new int[]{R.drawable.ic_power, R.drawable.ic_console, R.drawable.ic_hash,
+                            R.drawable.ic_sliders, R.drawable.ic_gamepad, R.drawable.ic_folder,
+                            R.drawable.ic_search, R.drawable.ic_speed,
+                            R.drawable.ic_videocam});
             gameActionClickListener = (parent, view, position, id) -> {
                 switch(position) {
                      case 0: dialogForceClose(GameActivity.this); break;
@@ -273,6 +290,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
                      case 5: ContentDialogFragment.show(GameActivity.this, true, null); break;
                      case 6: ContentDialogFragment.show(GameActivity.this, false, null); break;
                      case 7: setShowFps(!mShowFps, true); break;
+                     case 8: toggleRecording(); break;
                 }
                 drawerLayout.closeDrawers();
             };
@@ -364,6 +382,79 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         }
     }
 
+    private final ActivityResultLauncher<String> mRecordAudioPermission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) requestScreenCapture();
+                else Toast.makeText(this, R.string.recorder_permission_needed, Toast.LENGTH_SHORT).show();
+            });
+
+    private final ActivityResultLauncher<Intent> mScreenCapture = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
+                if (result.getResultCode() != RESULT_OK || result.getData() == null) {
+                    Toast.makeText(this, R.string.recorder_permission_needed, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                RecorderService.start(this, result.getResultCode(), result.getData(), projection -> {
+                    if (projection != null) startRecording(projection);
+                    if (!GameRecorder.isRecording()) {
+                        if (projection == null) {
+                            Toast.makeText(this, R.string.recorder_failed, Toast.LENGTH_SHORT).show();
+                        } else {
+                            projection.stop();
+                        }
+                        stopService(new Intent(this, RecorderService.class));
+                    }
+                });
+            });
+
+    private void toggleRecording() {
+        if (!GameRecorder.isSupported()) return;
+        if (GameRecorder.isRecording()) {
+            stopRecording();
+            return;
+        }
+        if (GameRecorder.wantsGameSound(this)) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                    == PackageManager.PERMISSION_GRANTED) {
+                requestScreenCapture();
+            } else {
+                mRecordAudioPermission.launch(Manifest.permission.RECORD_AUDIO);
+            }
+            return;
+        }
+        startRecording(null);
+    }
+
+    private void requestScreenCapture() {
+        MediaProjectionManager manager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+        mScreenCapture.launch(manager.createScreenCaptureIntent());
+    }
+
+    private void startRecording(@Nullable MediaProjection projection) {
+        if (!GameRecorder.isSupported()) return;
+        boolean started = GameRecorder.start(this, launcherGLView, projection);
+        Toast.makeText(this, started ? R.string.recorder_started : R.string.recorder_failed, Toast.LENGTH_SHORT).show();
+        updateRecordingEntry();
+    }
+
+    private void stopRecording() {
+        if (!GameRecorder.isSupported() || !GameRecorder.isRecording()) return;
+        boolean saved = GameRecorder.stop(false) != null;
+        Toast.makeText(this, saved ? R.string.recorder_saved : R.string.recorder_failed, Toast.LENGTH_SHORT).show();
+        updateRecordingEntry();
+    }
+
+    private void updateRecordingEntry() {
+        if (!GameRecorder.isSupported() || mMenuLabels == null || gameActionArrayAdapter == null) return;
+        int entry = mMenuLabels.length - 1;
+        mMenuLabels[entry] = GameRecorder.isRecording()
+                ? getString(R.string.game_menu_stop_recording,
+                        DateUtils.formatElapsedTime(GameRecorder.elapsedMillis() / 1000))
+                : getString(R.string.game_menu_start_recording);
+        gameActionArrayAdapter.notifyDataSetChanged();
+    }
+
     @Override
     public void onResume() {
         super.onResume();
@@ -376,6 +467,8 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
     @Override
     protected void onPause() {
         ContextExecutor.clearActivity();
+        // Nothing to capture in the background, so finish the video now
+        stopRecording();
         mGyroControl.disable();
         // Avoid going through the JNI each time.
         if (Platform.isGrabbing()){
@@ -586,6 +679,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
 
     @Override
     public void onClickedMenu() {
+        updateRecordingEntry();
         drawerLayout.openDrawer(navDrawer);
         navDrawer.requestLayout();
     }

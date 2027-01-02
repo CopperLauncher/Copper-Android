@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
@@ -39,6 +40,8 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/mg_glinfo_copy"
+        app:icon="@drawable/ic_copy"
+        app:iconGravity="textStart"
                 style="@style/Widget.Copper.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -46,6 +49,8 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/mg_glinfo_borrow"
+        app:icon="@drawable/ic_input"
+        app:iconGravity="textStart"
                 style="@style/Widget.Copper.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

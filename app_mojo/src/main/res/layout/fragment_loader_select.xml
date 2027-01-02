@@ -32,6 +32,8 @@
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/modded_profile_fabric"
+        app:icon="@drawable/ic_mod_placeholder"
+        app:iconGravity="textStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/padding_large"
@@ -40,6 +42,8 @@
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/modded_profile_quilt"
+        app:icon="@drawable/ic_mod_placeholder"
+        app:iconGravity="textStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/padding_large"
@@ -48,6 +52,8 @@
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/modded_profile_legacy_fabric"
+        app:icon="@drawable/ic_mod_placeholder"
+        app:iconGravity="textStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/padding_large"
@@ -56,6 +62,8 @@
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/modded_profile_forge"
+        app:icon="@drawable/ic_mod_placeholder"
+        app:iconGravity="textStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/padding_large"
@@ -64,6 +72,8 @@
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/modded_profile_neoforge"
+        app:icon="@drawable/ic_mod_placeholder"
+        app:iconGravity="textStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/padding_large"
@@ -72,6 +82,8 @@
 
         <com.kdt.mcgui.MineButton
             android:id="@+id/modded_profile_bta"
+        app:icon="@drawable/ic_mod_placeholder"
+        app:iconGravity="textStart"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/padding_large"

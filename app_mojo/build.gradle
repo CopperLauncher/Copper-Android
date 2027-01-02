@@ -313,6 +313,37 @@ class AssetTaskRegistrar {
     }
 }
 
+// Mesa and Turnip are not kept in the repository, they are taken from the MojoLauncher nightly APK
+def mesaApk = layout.buildDirectory.file('intermediates/mesa/mojo.apk').get().asFile
+def mesaJniLibs = layout.buildDirectory.dir('intermediates/mesa/jniLibs').get().asFile
+
+tasks.register('downloadMesaApk', Download) {
+    src 'https://github.com/MojoLauncher/MojoLauncher/releases/download/nightly/MojoLauncher-release.apk'
+    dest mesaApk
+    overwrite true
+    onlyIfModified true
+    useETag 'all'
+}
+
+tasks.register('extractMesaLibs', Sync) {
+    dependsOn 'downloadMesaApk'
+    from({ zipTree(mesaApk) }) {
+        include 'lib/*/libEGL_mesa.so', 'lib/*/libgallium_dri.so', 'lib/*/libdrm.so'
+        include 'lib/arm64-v8a/libvulkan_freedreno.so'
+        eachFile { path = path.substring('lib/'.length()) }
+        includeEmptyDirs = false
+    }
+    into mesaJniLibs
+    doLast {
+        if (fileTree(mesaJniLibs).isEmpty()) {
+            throw new GradleException('No Mesa libraries found in the MojoLauncher APK')
+        }
+    }
+}
+
+android.sourceSets.main.jniLibs.srcDir mesaJniLibs
+tasks.named('preBuild') { dependsOn 'extractMesaLibs' }
+
 def fileDialogBridgeSources = files(
         'src/filedialogBridge/java/org/lwjgl/util/nfd/NativeFileDialog.java',
         'src/filedialogBridge/java/org/lwjgl/util/nfd/NFDPathSet.java',

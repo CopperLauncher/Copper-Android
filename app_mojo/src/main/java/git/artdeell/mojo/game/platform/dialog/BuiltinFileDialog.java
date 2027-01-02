@@ -777,7 +777,7 @@ public final class BuiltinFileDialog {
         int size = dp(host, state.tightScreen ? 36 : 44);
         MaterialButton more = new MaterialButton(host, null,
                 com.google.android.material.R.attr.materialIconButtonFilledTonalStyle);
-        more.setIconResource(R.drawable.ic_px_more_vert);
+        more.setIconResource(R.drawable.ic_more_vert);
         more.setIconTint(null);
         more.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
         more.setIconPadding(0);
@@ -915,25 +915,25 @@ public final class BuiltinFileDialog {
         List<Location> result = new ArrayList<>();
         if (state.restricted) {
             result.add(new Location(state.browseRoot, rootName(host, state.browseRoot),
-                    R.drawable.ic_px_folder));
+                    R.drawable.ic_folder));
             return result;
         }
         addLocation(result, new File(Tools.DIR_GAME_HOME),
-                host.getString(R.string.file_manager_root_game), R.drawable.ic_px_folder);
+                host.getString(R.string.file_manager_root_game), R.drawable.ic_folder);
         addLocation(result, host.getExternalFilesDir(null),
-                host.getString(R.string.file_manager_root_app), R.drawable.ic_px_folder);
+                host.getString(R.string.file_manager_root_app), R.drawable.ic_folder);
         File primary = android.os.Environment.getExternalStorageDirectory();
         for (File root : sharedStorageRoots(host)) {
             addLocation(result, root, rootName(host, root),
-                    root.equals(primary) ? R.drawable.ic_px_storage : R.drawable.ic_px_sd_card);
+                    root.equals(primary) ? R.drawable.ic_storage : R.drawable.ic_sd_card);
         }
         if (primary != null) {
             addLocation(result, new File(primary, "Download"),
-                    host.getString(R.string.file_manager_root_downloads), R.drawable.ic_px_file_dl);
+                    host.getString(R.string.file_manager_root_downloads), R.drawable.ic_file_dl);
             addLocation(result, new File(primary, "Documents"),
-                    host.getString(R.string.file_manager_root_documents), R.drawable.ic_px_file);
+                    host.getString(R.string.file_manager_root_documents), R.drawable.ic_file);
             addLocation(result, new File(primary, "Pictures"),
-                    host.getString(R.string.file_manager_root_pictures), R.drawable.ic_px_image);
+                    host.getString(R.string.file_manager_root_pictures), R.drawable.ic_image);
         }
         boolean covered = false;
         for (Location location : result) {
@@ -944,7 +944,7 @@ public final class BuiltinFileDialog {
         }
         if (!covered) {
             result.add(0, new Location(state.currentDir, rootName(host, state.currentDir),
-                    R.drawable.ic_px_folder));
+                    R.drawable.ic_folder));
         }
         return result;
     }
@@ -1085,22 +1085,22 @@ public final class BuiltinFileDialog {
                 addContentButtons(host, actions, state);
                 if (state.manageMode) {
                     if (!state.selection.isEmpty()) {
-                        addIconButton(host, actions, R.drawable.ic_px_copy, R.string.file_manager_copy,
+                        addIconButton(host, actions, R.drawable.ic_copy, R.string.file_manager_copy,
                                 false, v -> chooseDestination(host, state, MODE_COPY));
-                        addIconButton(host, actions, R.drawable.ic_px_move, R.string.file_manager_move,
+                        addIconButton(host, actions, R.drawable.ic_move, R.string.file_manager_move,
                                 false, v -> chooseDestination(host, state, MODE_MOVE));
                         if (state.selection.size() == 1) {
                             File selected = state.selection.iterator().next();
-                            addIconButton(host, actions, R.drawable.ic_px_edit,
+                            addIconButton(host, actions, R.drawable.ic_edit,
                                     R.string.file_manager_rename, false,
                                     v -> promptRename(host, state, selected));
                         }
-                        addIconButton(host, actions, R.drawable.ic_px_trash, R.string.global_delete,
+                        addIconButton(host, actions, R.drawable.ic_trash, R.string.global_delete,
                                 true, v -> confirmDeleteSelected(host, state));
                     }
                     addButton(host, actions, BUTTON_TONAL, R.string.file_manager_import_here,
-                            R.drawable.ic_px_file_add, v -> importFiles(host, state));
-                    addButton(host, actions, BUTTON_FILLED, R.string.file_manager_done, 0, v -> {
+                            R.drawable.ic_file_add, v -> importFiles(host, state));
+                    addButton(host, actions, BUTTON_FILLED, R.string.file_manager_done, R.drawable.ic_check, v -> {
                         state.manageMode = false;
                         state.selection.clear();
                         state.adapter.notifyDataSetChanged();
@@ -1108,7 +1108,7 @@ public final class BuiltinFileDialog {
                         updateToolbar(host, state);
                     });
                 } else {
-                    addButton(host, actions, BUTTON_TEXT, R.string.file_manager_manage, 0, v -> {
+                    addButton(host, actions, BUTTON_TEXT, R.string.file_manager_manage, R.drawable.ic_checklist, v -> {
                         state.manageMode = true;
                         state.selection.clear();
                         state.adapter.notifyDataSetChanged();
@@ -1116,30 +1116,30 @@ public final class BuiltinFileDialog {
                         updateToolbar(host, state);
                     });
                     addButton(host, actions, BUTTON_TONAL, R.string.file_manager_import_here,
-                            R.drawable.ic_px_file_add, v -> importFiles(host, state));
-                    addButton(host, actions, BUTTON_FILLED, R.string.file_manager_done, 0,
+                            R.drawable.ic_file_add, v -> importFiles(host, state));
+                    addButton(host, actions, BUTTON_FILLED, R.string.file_manager_done, R.drawable.ic_check,
                             v -> state.finish.onResult(null));
                 }
                 break;
             case FileDialogBridge.DIALOG_SAVE_FILE:
-                addButton(host, actions, BUTTON_TEXT, R.string.global_cancel, 0,
+                addButton(host, actions, BUTTON_TEXT, R.string.global_cancel, R.drawable.ic_close,
                         v -> state.finish.onResult(null));
-                addButton(host, actions, BUTTON_FILLED, R.string.file_manager_save, 0,
+                addButton(host, actions, BUTTON_FILLED, R.string.file_manager_save, R.drawable.ic_save,
                         v -> confirm(host, state));
                 break;
             case FileDialogBridge.DIALOG_OPEN_FOLDER:
-                addButton(host, actions, BUTTON_TEXT, R.string.global_cancel, 0,
+                addButton(host, actions, BUTTON_TEXT, R.string.global_cancel, R.drawable.ic_close,
                         v -> state.finish.onResult(null));
-                addButton(host, actions, BUTTON_FILLED, R.string.file_manager_use_folder, 0,
+                addButton(host, actions, BUTTON_FILLED, R.string.file_manager_use_folder, R.drawable.ic_check_circle,
                         v -> confirm(host, state));
                 break;
             default:
-                addButton(host, actions, BUTTON_TEXT, R.string.global_cancel, 0,
+                addButton(host, actions, BUTTON_TEXT, R.string.global_cancel, R.drawable.ic_close,
                         v -> state.finish.onResult(null));
                 state.selectionButton = addButton(host, actions, BUTTON_FILLED,
                         state.type == DIALOG_IMPORT_FILES
                                 ? R.string.file_manager_import_selected : R.string.file_manager_open,
-                        0, v -> confirm(host, state));
+                        R.drawable.ic_check_circle, v -> confirm(host, state));
                 break;
         }
 
@@ -1251,7 +1251,7 @@ public final class BuiltinFileDialog {
         state.filterButton.setContentDescription(host.getString(state.filterEnabled
                 ? R.string.file_manager_show_all_files : R.string.file_manager_apply_filter));
         state.hiddenButton.setIconResource(state.showHidden
-                ? R.drawable.ic_px_eye : R.drawable.ic_px_eye_off);
+                ? R.drawable.ic_eye : R.drawable.ic_eye_off);
         state.hiddenButton.setContentDescription(host.getString(state.showHidden
                 ? R.string.file_manager_hide_hidden : R.string.file_manager_show_hidden));
         updateSortButton(state);
@@ -1260,7 +1260,7 @@ public final class BuiltinFileDialog {
     private static void updateSortButton(State state) {
         state.sortButton.setText(sortLabel(state.sortMode));
         state.sortButton.setIconResource(state.sortDescending
-                ? R.drawable.ic_px_sort_desc : R.drawable.ic_px_sort_asc);
+                ? R.drawable.ic_sort_desc : R.drawable.ic_sort_asc);
     }
 
     private static void toggleSelectAll(Activity host, State state) {
@@ -1952,12 +1952,12 @@ public final class BuiltinFileDialog {
             if (state.dialog != null && state.dialog.isShowing()) refreshCurrentDirectory(host, state);
         };
         if (type.isBrowsable()) {
-            addButton(host, row, BUTTON_TONAL, 0, R.drawable.ic_px_search, v ->
+            addButton(host, row, BUTTON_TONAL, 0, R.drawable.ic_search, v ->
                     ContentDialogFragment.show((FragmentActivity) host, false, type,
                             state.contentWorld, refresh)).setText(
                     host.getString(R.string.file_manager_browse_content, typeName));
         }
-        addButton(host, row, BUTTON_TONAL, 0, R.drawable.ic_px_folder, v ->
+        addButton(host, row, BUTTON_TONAL, 0, R.drawable.ic_folder, v ->
                 ContentDialogFragment.show((FragmentActivity) host, true, type,
                         state.contentWorld, refresh)).setText(
                 host.getString(R.string.file_manager_manage_content, typeName));
@@ -2633,14 +2633,14 @@ public final class BuiltinFileDialog {
         }
 
         private static int iconFor(FileInfo info) {
-            if (info.dir) return R.drawable.ic_px_folder;
+            if (info.dir) return R.drawable.ic_folder;
             String name = info.lowerName;
             if (name.endsWith(".png") || name.endsWith(".jpg") || name.endsWith(".jpeg")
                     || name.endsWith(".webp") || name.endsWith(".gif")) {
-                return R.drawable.ic_px_image;
+                return R.drawable.ic_image;
             }
-            if (name.endsWith(".jar")) return R.drawable.ic_px_java;
-            return R.drawable.ic_px_file;
+            if (name.endsWith(".jar")) return R.drawable.ic_java;
+            return R.drawable.ic_file;
         }
 
         @Override
