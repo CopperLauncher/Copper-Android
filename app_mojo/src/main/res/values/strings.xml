@@ -521,8 +521,8 @@
     <string name="dl_tampered_manifest_title">File verification warning</string>
     <string name="dl_tampered_manifest"><![CDATA[The game version manifest on the mirror does not match the official Mojang version manifest, which means it may have been tampered with.<br/>
         <b>This is not safe. Your personal information may be at risk if you continue.</b><br/>
-        If you still want to use the mirror, press \"Turn off manifest checks\" and start the download again.<br/>
-        If you want to use the official download source, press \"Switch to official site\" and start the download again.<br/>]]>
+        If you still want to use the mirror, press "Turn off manifest checks" and start the download again.<br/>
+        If you want to use the official download source, press "Switch to official site" and start the download again.<br/>]]>
     </string>
     <string name="dl_turn_off_manifest_checks">Turn off manifest checks</string>
     <string name="dl_switch_to_official_site">Switch to official site</string>
@@ -596,10 +596,10 @@
     <string name="controller_remapper_expand_entry">Expand to change keycodes</string>
     <string name="preference_remap_controller_title">Change controller key bindings</string>
     <string name="preference_remap_controller_description">Allows you to modify the keyboard keys bound to each controller button</string>
-    <string name="mcl_button_social_media">Discord</string>
+    <string name="mcl_button_social_media">YouTube</string>
     <string name="ltw_render_distance_warning_msg">Your GPU is not capable of rendering above 7 render distance without Sodium or other similar mods. The render distance will be automatically reduced when you click "OK".</string>
     <string name="mcl_button_open_directory">Open game directory</string>
-    <string name="social_media_invite" translatable="false">https://discord.gg/j8GTQv3YvY</string>
+    <string name="social_media_invite" translatable="false">https://youtube.com/@its_aliyan_official?si=qoHELInNcOUSSo_q</string>
     <string name="local_login_bad_username_title">Unsuitable username</string>
     <string name="local_login_bad_username_text">The username must be between 3–16 characters long, and must only contain latin letters, numbers 0–9 and underscores.</string>
     <string name="quick_setting_title">Quick settings</string>
